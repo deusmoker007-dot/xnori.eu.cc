@@ -121,7 +121,12 @@ canvas { image-rendering: pixelated; }
 .dragging .card { cursor: grabbing; }
 @media (hover:hover) {
   .card:hover { border-color: #8060b6; background: #1e1b31; }
-  .card:hover .art > * { transform: scale(1.055); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card:focus-visible .art > * { transform: scale(1.035); }
+  @media (hover:hover) {
+    .card:hover .art > * { transform: scale(1.035); }
+  }
 }
 .indicators { justify-content: center; flex-wrap: wrap; margin-top: 18px; gap: 3px; }
 .indicators button { padding: 12px 4px; }

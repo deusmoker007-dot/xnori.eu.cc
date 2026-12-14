@@ -156,11 +156,12 @@
   window.addEventListener('pointercancel', finishDrag);
 
   function cover(project) {
-    if (project.cover === '@neon' || project.cover === '@grove') return pixelCover(project.cover);
+    const preset = project.cover === '@neon' || project.cover === '@grove';
+    if (preset && !['nexus', 'draevix', 'nebula'].includes(project.slug)) return pixelCover(project.cover);
     const img = element('img');
     img.alt = '';
     img.draggable = false;
-    img.src = project.cover;
+    img.src = preset ? `assets/cover-${project.slug}.png` : project.cover;
     return img;
   }
 
