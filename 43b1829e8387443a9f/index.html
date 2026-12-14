@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://xnori-catalog.pages.dev http://127.0.0.1:8473; img-src 'self' data: https://xnori-catalog.pages.dev http://127.0.0.1:8473; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Проекты · xnori</title>
+  <link rel="icon" href="../assets/visitor.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="../catalog.js"></script>
+  <script defer src="../covers.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <header><div class="row"><a class="brand" href="../"><img src="../assets/visitor.svg" alt="" width="34"><span>xnori<b>.eu.cc</b></span></a><button id="out" hidden>Выйти</button></div></header>
+  <main>
+    <form id="login" class="box" method="post">
+      <img src="../assets/visitor.svg" width="54" alt="">
+      <h1 id="heading">Вход в панель</h1>
+      <label>Логин<input name="login" maxlength="64" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></label>
+      <small>Минимум 12 символов</small>
+      <button class="primary" id="enter" disabled>Войти</button>
+    </form>
+    <section id="dashboard" hidden>
+      <div class="row"><h1>Проекты <small id="total"></small></h1><button class="primary" id="add">+ Новый проект</button></div>
+      <div id="list"></div>
+      <details id="keys"><summary>Ключи API</summary>
+        <p>Ключ действует 90 дней. Он позволяет создавать и менять проекты. Удалять их можно только в панели.</p>
+        <a href="../openapi.json" target="_blank" rel="noopener">Схема OpenAPI ↗</a>
+        <form id="generate" class="row"><label>Название интеграции<input required maxlength="64" name="label" placeholder="Например, редактор портфолио"></label><button>Создать ключ</button></form>
+        <div id="created" hidden><label>Скопируйте ключ сейчас. Он появится только один раз.<input id="secret" readonly></label><button id="copy">Скопировать</button> <button id="hide">Скрыть</button></div>
+        <div id="tokens"></div>
+      </details>
+    </section>
+    <form hidden id="editor" method="post">
+      <div class="row"><h1 id="editTitle">Новый проект</h1><button type="button" id="cancel">К списку</button></div>
+      <div class="columns">
+        <div><div id="preview"></div>
+          <label>Обложка<select name="cover"><option value="@neon">Неоновая трасса</option><option value="@grove">Ночной лес</option></select></label>
+          <label>Загрузить картинку<input id="upload" type="file" accept="image/png,image/jpeg,image/webp"></label><small>PNG, JPEG или WebP до 12 МБ. Подгоним размер автоматически.</small>
+          <label>Адрес проекта<input name="slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Маленькие латинские буквы, цифры и дефисы" placeholder="my-game"></label>
+          <div class="row"><label>Категория<select name="category"><option>Веб</option><option>Игры</option><option>Приложения</option></select></label><label>Год<input name="year" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label></div>
+        </div>
+        <div><label>Название<input name="title" required maxlength="96"></label>
+          <label>Подпись под обложкой<input name="caption" required maxlength="180"></label>
+          <label>Описание<textarea name="description" required maxlength="4000" rows="5"></textarea></label>
+          <details><summary>Английская версия</summary>
+            <label>Название<input name="enTitle" maxlength="96"></label><label>Подпись<input name="enCaption" maxlength="180"></label><label>Описание<textarea name="enDescription" rows="4" maxlength="4000"></textarea></label>
+          </details>
+          <label>Технологии через запятую<input name="stack" placeholder="React, TypeScript"></label>
+          <label>Ссылка на проект<input name="url" type="url" placeholder="https://"></label>
+          <label>Исходный код<input name="source" type="url" placeholder="https://github.com/"></label>
+        </div>
+      </div>
+      <div class="row"><button class="primary" id="save">Сохранить</button><button class="danger" type="button" id="remove">Удалить проект</button></div>
+    </form>
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>

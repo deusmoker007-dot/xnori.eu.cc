@@ -13,7 +13,7 @@ const categoryNames = { 'Веб': 'Web', 'Игры': 'Games', 'Приложен�
 
 // Для своей обложки укажите путь к картинке в cover, например 'assets/site.webp'.
 // В url и source можно добавить ссылки на сайт и исходный код проекта.
-const projects = [
+let projects = [
   {
     title: 'Waveform', slug: 'waveform', category: 'Веб', year: '2026', cover: 'assets/waveform.svg',
     caption: 'Музыкальный плеер для браузера',

@@ -1,5 +1,11 @@
 (() => {
   const $ = selector => document.querySelector(selector);
+  if (location.protocol !== 'file:') {
+    try {
+      const saved = JSON.parse(cityData.read('catalog'));
+      if (Array.isArray(saved)) projects = saved;
+    } catch (error) { console.warn('Catalog cache unavailable', error); }
+  }
   const { text, field, bind } = locale;
   const categoryName = name => text(name, Object.hasOwn(categoryNames, name) ? categoryNames[name] : name);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -188,7 +194,7 @@
     gallery.scrollLeft = 0;
     updateCards();
   }
-  for (const category of ['', ...new Set(projects.map(p => p.category))]) {
+  for (const category of ['', 'Веб', 'Игры', 'Приложения']) {
     const button = element('button');
     bind(() => { button.textContent = category ? categoryName(category) : text('Все', 'All'); });
     button.dataset.category = category;
@@ -307,6 +313,15 @@
   document.querySelectorAll('[data-panel="contact"]').forEach(button => { button.onclick = contact; });
   let lastRandom;
   $('#random').disabled = !projects.length;
+  if (location.protocol !== 'file:') catalogRequest('/projects').then(items => {
+    if (!Array.isArray(items) || !items.every(p => p?.slug && p.title && p.category && p.cover && Array.isArray(p.stack))) return;
+    if (JSON.stringify(items) === JSON.stringify(projects)) return;
+    projects = items;
+    cityData.write('catalog', JSON.stringify(items));
+    $('#random').disabled = !items.length;
+    selectCategory(filters.querySelector('[aria-pressed=true]')?.dataset.category || '');
+    if (location.hash.startsWith('#project/')) syncLocation();
+  }).catch(error => console.warn('Using saved catalog', error));
   $('#random').onclick = () => {
     const pool = projects.length > 1 ? projects.filter(p => p !== lastRandom) : projects;
     lastRandom = pool[Math.floor(Math.random() * pool.length)];

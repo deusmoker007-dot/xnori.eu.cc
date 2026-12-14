@@ -1,0 +1,30 @@
+{
+  "openapi":"3.1.0",
+  "info":{"title":"xnori Portfolio","version":"1.0.0"},
+  "servers":[{"url":"https://xnori-catalog.pages.dev"}],
+  "security":[{"bearerAuth":[]}],
+  "paths":{
+    "/projects":{
+      "get":{"operationId":"listProjects","security":[],"responses":{"200":{"description":"Все проекты","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Project"}}}}}}},
+      "post":{"operationId":"createProject","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Project","required":["slug","title","category","year","caption","description"]}}}},"responses":{"201":{"$ref":"#/components/responses/Card"},"409":{"description":"Адрес занят"}}}
+    },
+    "/projects/{slug}":{
+      "parameters":[{"name":"slug","in":"path","required":true,"schema":{"type":"string"}}],
+      "get":{"operationId":"getProject","security":[],"responses":{"200":{"$ref":"#/components/responses/Card"}}},
+      "patch":{"operationId":"updateProject","description":"Сначала получите проект. Передайте version из ответа и изменённые поля. Адрес slug менять нельзя.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Project","required":["version"]}}}},"responses":{"200":{"$ref":"#/components/responses/Card"},"409":{"description":"Версия устарела. Проверьте изменения перед повторной записью."}}}
+    }
+  },
+  "components":{
+    "securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer"}},
+    "responses":{"Card":{"description":"Карточка с актуальной версией","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Project"}}}}},
+    "schemas":{"Project":{"type":"object","properties":{
+      "slug":{"type":"string","pattern":"^[a-z0-9]+(-[a-z0-9]+)*$","maxLength":80},
+      "title":{"type":"string","maxLength":96},"caption":{"type":"string","maxLength":180},"description":{"type":"string","maxLength":4000},
+      "category":{"type":"string","enum":["Веб","Игры","Приложения"]},"year":{"type":"string","pattern":"^[0-9]{4}$"},
+      "en":{"type":"object","properties":{"title":{"type":"string"},"caption":{"type":"string"},"description":{"type":"string"}}},
+      "stack":{"type":"array","maxItems":20,"items":{"type":"string","maxLength":48}},
+      "url":{"type":"string"},"source":{"type":"string"},"cover":{"type":"string","description":"Для новой карточки выберите @neon или @grove либо передайте image."},
+      "image":{"type":"string","writeOnly":true,"description":"Data URL в base64 для PNG, JPEG или WebP до 1 МиБ"},"version":{"type":"string"}
+    }}}
+  }
+}
