@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 792 480" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="base" x2="1" y2="1"><stop stop-color="#4a39bb"/><stop offset=".52" stop-color="#8872ff"/><stop offset="1" stop-color="#352c8f"/></linearGradient>
+    <radialGradient id="orb" cx=".7" cy=".28" r=".8"><stop stop-color="#f0daff"/><stop offset=".22" stop-color="#c28aff"/><stop offset=".45" stop-color="#8b56ff"/><stop offset=".7" stop-color="#4d2bc1"/><stop offset="1" stop-color="#0c0a38"/></radialGradient>
+    <linearGradient id="frame" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#27243e"/><stop offset="1" stop-color="#0e0e1d"/></linearGradient>
+    <linearGradient id="sheen" x1=".1" x2=".9" y1="0" y2="1"><stop stop-color="#b4abed"/><stop offset=".5" stop-color="#4e3d77"/><stop offset="1" stop-color="#130b39"/></linearGradient>
+    <linearGradient id="art" x1="0" x2=".25" y1="0" y2="1"><stop stop-color="#0b072b"/><stop offset=".54" stop-color="#5228cf"/><stop offset=".7" stop-color="#dc9dff"/><stop offset="1" stop-color="#1b0d56"/></linearGradient>
+    <filter id="blur" x="-80%" y="-100%" width="260%" height="300%"><feGaussianBlur stdDeviation="19"/></filter>
+    <path id="wave" fill="none" stroke="#dad0ff" stroke-width="2" d="M-160 380Q95 -80 385 242T951 57"/>
+    <g id="lines"><use href="#wave"/><use href="#wave" y="8"/><use href="#wave" y="16"/><use href="#wave" y="24"/><use href="#wave" y="32"/><use href="#wave" y="40"/><use href="#wave" y="48"/></g>
+    <clipPath id="clip"><rect width="190" height="190" rx="14"/></clipPath>
+    <g id="bars" fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M0 -6v12m8-19v26m8-21v16m8-24v32m8-40v48m8-39v30m8-26v22m8-29v36m8-31v26m8-21v16m8-19v22m8-26v30m8-37v44m8-39v34m8-22v10m8-8v6"/>
+    </g>
+  </defs>
+  <path fill="url(#base)" d="M0 0h792v480H0z"/>
+  <circle cx="522" cy="-156" r="541" fill="url(#orb)" opacity=".72"/>
+  <circle cx="100" cy="520" r="375" fill="url(#orb)" opacity=".7"/>
+  <g opacity=".33" transform="rotate(12 396 240)"><use href="#lines" y="-93"/><use href="#lines" y="-37"/><use href="#lines" y="19"/><use href="#lines" y="75"/><use href="#lines" y="131"/></g>
+  <g transform="translate(89 82) rotate(-8 305 155)">
+    <rect width="614" height="320" y="44" rx="36" fill="#130644" opacity=".65" filter="url(#blur)"/>
+    <rect width="614" height="320" y="5" rx="33" fill="#1b133c"/>
+    <rect width="614" height="320" rx="33" fill="url(#frame)" stroke="url(#sheen)" stroke-width="3"/>
+    <g transform="translate(35 40)" fill="#fcfaff">
+      <path d="M0 -2v4m6-11V9m6-24v30m6-23V8m6-12v8" stroke="#b698ff" stroke-width="4" stroke-linecap="round"/>
+      <text x="37" y="8" font-size="23" font-weight="700" letter-spacing="-.9">Waveform</text>
+      <g fill="#7a728f"><circle cx="499" r="4"/><circle cx="519" r="4"/><circle cx="539" r="4"/></g>
+    </g>
+    <path d="M30 73H581" stroke="#36324c"/>
+    <g transform="translate(32 98)" clip-path="url(#clip)">
+      <rect width="190" height="190" fill="url(#art)"/>
+      <circle cx="100" cy="80" r="51" fill="url(#orb)"/>
+      <path d="M-15 82 8 99 28 104 46 117 58 116 76 127 124 127 158 110 182 88 207 83V192H0Z" fill="#211449"/>
+      <path d="M0 124Q23 122 82 135H130L190 111V190H0Z" fill="#090817"/>
+      <path d="M9 190 79 134H123L164 190" fill="url(#art)" opacity=".75"/>
+      <path d="M60 191 89 134M122 191 109 134" stroke="#b486ff" stroke-width="2"/>
+      <path d="M1 111 87 135 44 156 0 157M188 109 119 134 155 148 190 160" fill="#100e28"/>
+      <circle cx="55" cy="28" r="1" fill="white"/><circle cx="140" cy="46" r="1" fill="white"/>
+    </g>
+    <g transform="translate(251 126)" fill="#f6f5ff">
+      <text font-weight="700" font-size="30" letter-spacing="-1.1">Night Drive</text>
+      <text y="27" font-size="16" fill="#9f9cb9">Aster · After Hours</text>
+      <path d="M304 0c-16-11-4-22 3-13 10-9 18 3-3 16Z" fill="#af8bff"/>
+      <g transform="translate(1 73)"><use href="#bars" stroke="#b396ff"/><use href="#bars" stroke="#6d5a96" x="128" transform="scale(.97 1.2)"/><use href="#bars" stroke="#544964" x="252" transform="scale(.83 .72)"/></g>
+      <g transform="translate(160 133)" fill="#dedbec">
+        <circle r="28" fill="#b594ff"/><path d="M-7-11v22L12 0Z" fill="#241a3e"/>
+        <path d="M-77-8h3V8h-3zm20 0V8L-73 0zM77-8h-3V8h3zM57-8V8L73 0z"/>
+        <g fill="none" stroke="#a39cb3" stroke-width="2.2"><path d="M-150-6c10 0 10 12 19 12m-19 0c9 0 9-12 19-12m-4-4 4 4-4 4m0 4 4 4-4 4M149 1a9 9 0 1 1-3-8m0-4v5h-6"/></g>
+      </g>
+    </g>
+  </g>
+</svg>

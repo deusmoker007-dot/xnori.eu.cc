@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d19">
+  <meta name="description" content="Портфолио xnori. Посмотри проекты, пробегись по крышам с котом Нори и нарисуй свою вывеску для пиксельного города." data-en="xnori’s portfolio. Explore my projects, run across the rooftops with Nori the cat and draw a neon sign for the pixel city.">
+  <title>Портфолио разработчика</title>
+  <link rel="canonical" href="https://xnori.eu.cc/">
+  <link rel="icon" href="assets/visitor.svg">
+  <link rel="preload" href="assets/fonts/pixelify-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="city.css">
+  <script defer src="projects.js"></script>
+  <script defer src="pixels.js"></script>
+  <script defer src="language.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="covers.js"></script>
+  <script defer src="arcade.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="room.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body id="home">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6.5 5H19v12.5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2M7 10.5l-2 2a4.6 4.6 0 0 0 6.5 6.5l2-2"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="slides" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2 6v12M22 6v12"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M10.3 2.6a9.5 9.5 0 1 0 11 11A8.4 8.4 0 0 1 10.3 2.6ZM18 2v5m-2.5-2.5h5"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4.25 4.25 0 0 1 1-8.3A6 6 0 0 1 17.3 7a3.7 3.7 0 0 1 1.7 7M8 14l-2 5m7-4-2.6 7M18 15l-2 5"/></symbol>
+    <symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4m15 6-4-2 1-4M3 13l4 2-1 4m15-6-4 2 1 4"/></symbol>
+    <symbol id="pad" viewBox="0 0 22 16"><g shape-rendering="crispEdges"><path fill="#8755da" d="M3 2h16v2h2v5h1v6h-1v1h-4v-1h-1v-2H6v2H5v1H1v-1H0V9h1V4h2z"/><path fill="#c09bff" d="M3 1h5v1h6V1h5v2h1v3h1v7h-4v-2H5v2H1V6h1V3h1z"/><path fill="#e4d5ff" d="M3 1h5v1h6V1h5v1h-4v1H7V2H3z"/><path fill="#32205c" d="M5 4h2v2h2v2H7v2H5V8H3V6h2z"/><path fill="#fd699b" d="M14 7h2v2h-2z"/><path fill="#fff6ad" d="M17 5h2v2h-2z"/></g></symbol>
+    <symbol id="pencil" viewBox="0 0 18 18"><g shape-rendering="crispEdges"><path fill="#f897bc" d="M12 0h3v1h1v1h1v1h1v3l-3 3-6-6z"/><path fill="#ffe48f" d="m2 10 7-7 6 6-7 7-8 2z"/><path fill="#f0a069" d="m2 16 11-9 2 2-7 7-8 2z"/><path fill="#f3cee8" d="M2 10h2v2h2v2h2v2l-8 2z"/><path fill="#8f6bdd" d="M1 14h2v1h1v2l-4 1zM9 3l2-2 6 6-2 2z"/></g></symbol>
+    <symbol id="heart" viewBox="0 0 17 15"><path fill="#ff719c" d="M2 0h5v1h1v1h1V1h1V0h5v2h2v5h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v-1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V7H0V2h2z"/><path fill="#ffcfdb" d="M2 3h1V2h3v2H4v2H2z"/><path fill="#c44285" d="M15 2h2v5h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v-1H7v-1h1v-1h1v-1h1v-1h1V9h1V8h1V7h1V6h1z"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a6 6 0 0 0 5 6M17 5h4v2a6 6 0 0 1-5 6M12 15v5M8 21h8"/></symbol>
+    <symbol id="play" viewBox="0 0 20 20"><path d="M4 2v16l14-8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 20 20"><path d="M5 3v14M15 3v14" stroke-width="4" stroke-linecap="butt"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6m-5-6h11a6 6 0 0 1 0 12"/></symbol>
+    <symbol id="eraser" viewBox="0 0 24 24"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3Zm4-4 9 8M9 21h12"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-13 12 12)"/><path stroke-width="2.8" d="M7.8 9.2h.01m4.2 2.8h.01m4.2 2.8h.01"/></symbol>
+    <symbol id="folder" viewBox="0 0 21 17"><g stroke="none" shape-rendering="crispEdges"><path fill="#8256de" d="M0 2h1V1h8v1h2v1h7v1h1v12H0z"/><path fill="#c6acff" d="M0 1h1V0h8v1h2v1h7v1h1v2h-2V4H9V3H2v9H0z"/><path fill="#e0d5ff" d="M4 5h13v6H4z"/><path fill="#b799ff" d="M3 8h1V7h17v3h-1v4h-1v3H0v-2h1v-3h1v-2h1z"/><path fill="#d6c2ff" d="M4 7h17v1H4z"/></g></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="На главную" data-en-label="Home"><img src="assets/visitor.svg" alt="" width="34" height="28"><span data-domain></span></a>
+      <nav id="navigation" aria-label="Меню" data-en-label="Menu">
+        <a href="#home" aria-current="location" data-en="Home">Главная</a>
+        <a href="#projects" data-en="Projects">Проекты</a>
+        <a href="#arcade"><svg aria-hidden="true" class="nav-pad"><use href="#pad"/></svg><span data-en="Arcade">Аркада</span></a>
+        <a href="#studio" data-en="Workshop">Мастерская</a>
+      </nav>
+      <div class="actions">
+        <button class="sound" aria-pressed="false" aria-label="Музыка" data-en-label="Music"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <div class="language" role="group" aria-label="Язык сайта" data-en-label="Language">
+          <button lang="ru" aria-label="Русский" title="Русский" aria-pressed="true">RU</button>
+          <button lang="en" aria-label="English" title="English" aria-pressed="false">ENG</button>
+        </div>
+        <button class="reach" data-panel="contact" aria-label="Связаться" data-en-label="Contact">
+          <span data-en="Contact">Связаться</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+          <svg class="icon envelope" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+        </button>
+        <button class="hamburger square" aria-label="Меню" data-en-label="Menu" aria-expanded="false" aria-controls="navigation"><svg class="icon"><use href="#menu"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="hello">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <a id="billboard" href="#studio" aria-label="Нарисовать свою вывеску" title="Нарисовать свою вывеску" data-en-label="Draw your own sign"><canvas width="16" height="16"></canvas></a>
+      <button id="cat" aria-label="Погладить кота" title="Погладить кота" data-en-label="Pet the cat"></button>
+      <a href="#arcade" id="chase" hidden><span data-en="Chase Nori">Догнать</span> <svg class="icon"><use href="#arrow"/></svg></a>
+      <div class="wrap greeting">
+        <div class="status"><i></i><span data-status></span></div>
+        <h1 id="hello"><span data-name></span><i aria-hidden="true"></i></h1>
+        <p id="intro-text"></p>
+        <div class="choices">
+          <a class="button primary" href="#projects"><span data-en="My projects">Мои проекты</span> <svg class="icon"><use href="#down"/></svg></a>
+          <button class="button secondary" id="random"><svg class="icon"><use href="#dice"/></svg><span data-en="Random project">Случайный проект</span></button>
+        </div>
+      </div>
+      <div class="weather" role="group" aria-label="Атмосфера города" data-en-label="City atmosphere">
+        <button data-sky="sunset" title="Закат" aria-label="Закат" data-en-label="Sunset" aria-pressed="true"><svg class="icon"><use href="#sun"/></svg></button>
+        <button data-sky="night" title="Звёздная ночь" aria-label="Звёздная ночь" data-en-label="Starry night" aria-pressed="false"><svg class="icon"><use href="#moon"/></svg></button>
+        <button data-sky="rain" title="Дождь" aria-label="Дождь" data-en-label="Rain" aria-pressed="false"><svg class="icon"><use href="#rain"/></svg></button>
+        <button data-sky="snow" title="Снег" aria-label="Снег" data-en-label="Snow" aria-pressed="false"><svg class="icon"><use href="#snow"/></svg></button>
+      </div>
+    </section>
+    <section class="wrap work" id="projects" aria-labelledby="work-title">
+      <div class="toolbar">
+        <h2 id="work-title"><svg class="folder" aria-hidden="true"><use href="#folder"/></svg><span data-en="Projects">Проекты</span><span id="count"></span></h2>
+        <div class="filters" role="group" aria-label="Категории" data-en-label="Categories"></div>
+        <div class="gallery-tools">
+          <button class="square" id="layout" aria-label="Показать сеткой" title="Показать сеткой"><svg class="icon"><use href="#grid"/></svg></button>
+          <div class="directions">
+            <button class="square" id="prev" aria-label="Предыдущие проекты" data-en-label="Previous projects"><svg class="icon reverse"><use href="#arrow"/></svg></button>
+            <button class="square" id="next" aria-label="Следующие проекты" data-en-label="Next projects"><svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="shelf" aria-label="Галерея проектов" data-en-label="Project gallery" role="region" tabindex="0"></div>
+      <div class="indicators" role="group" aria-label="Позиция в галерее" data-en-label="Gallery position"></div>
+      <p class="visually-hidden" role="status" id="gallery-status"></p>
+    </section>
+    <section id="arcade" class="wrap chapter" aria-labelledby="arcade-title">
+      <div class="section-top">
+        <h2 id="arcade-title"><svg class="chapter-icon" aria-hidden="true"><use href="#pad"/></svg><span data-en="Arcade">Аркада</span></h2>
+        <p class="best"><svg class="icon" aria-hidden="true"><use href="#cup"/></svg><span data-en="Best">Рекорд</span> <strong id="record">0</strong></p>
+      </div>
+      <div class="game" data-state="ready">
+        <canvas id="run" width="480" height="156" aria-label="Кот бежит по крышам" data-en-label="A cat running across rooftops" tabindex="-1"></canvas>
+        <div id="hud" hidden>
+          <div class="score">
+            <span id="lives" role="img" aria-label="Жизни" data-en-label="Lives">
+              <svg aria-hidden="true"><use href="#heart"/></svg>
+              <svg aria-hidden="true"><use href="#heart"/></svg>
+              <svg aria-hidden="true"><use href="#heart"/></svg>
+            </span>
+            <strong id="points">0</strong> <span data-en="pts">очк.</span>
+          </div>
+          <button class="square" id="pause" aria-label="Пауза" title="Пауза" data-en-label="Pause"><svg class="icon"><use href="#pause-icon"/></svg></button>
+        </div>
+        <div class="game-menu">
+          <h3 id="run-title" data-en="Nori on the Roof">Нори на крыше</h3>
+          <p id="run-caption" role="status" data-en="Jump over obstacles and collect stars above the city. Nori has three lives.">Перепрыгивай препятствия и собирай звёзды над городом. У Нори три жизни.</p>
+          <div class="game-actions">
+            <button class="button start"><svg class="icon"><use href="#play"/></svg><span data-en="Play">Играть</span></button>
+            <button class="button secondary" id="restart" data-en="Restart" hidden>Заново</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="studio" class="wrap chapter" aria-labelledby="studio-title">
+      <h2 id="studio-title"><svg class="chapter-icon" aria-hidden="true"><use href="#pencil"/></svg><span data-en="Workshop">Мастерская</span></h2>
+      <div class="workspace">
+        <div class="studio-heading">
+          <h3 data-en="Design a neon sign">Вывеска для города</h3>
+          <p data-en="Draw an icon or pick a template. Light it up on a skyscraper on the home page or download it to keep.">Нарисуй значок или выбери готовый. Зажги его на небоскрёбе на главной или забери с собой.</p>
+        </div>
+        <div class="canvas-block">
+          <div class="canvas-bar">
+            <span>16 × 16</span>
+            <button id="undo" title="Отменить" aria-label="Отменить" data-en-label="Undo" disabled><svg class="icon"><use href="#undo-icon"/></svg></button>
+            <button id="redo" title="Повторить" aria-label="Повторить" data-en-label="Redo" disabled><svg class="icon flipped"><use href="#undo-icon"/></svg></button>
+            <button id="erase" title="Ластик" aria-label="Ластик" data-en-label="Eraser" aria-pressed="false"><svg class="icon"><use href="#eraser"/></svg></button>
+            <button id="clear" title="Очистить холст" aria-label="Очистить холст" data-en-label="Clear canvas"><svg class="icon"><use href="#trash"/></svg></button>
+          </div>
+          <div class="paper"><canvas id="drawing" width="16" height="16" tabindex="0" aria-label="Рисунок вывески. Стрелки перемещают курсор, пробел закрашивает клетку, Delete стирает." data-en-label="Sign editor. Use the arrow keys to move, Space to paint a pixel and Delete to erase it."></canvas></div>
+        </div>
+        <div class="studio-tools">
+          <div class="tool-label" id="templates-label" data-en="Templates">Заготовки</div>
+          <div class="templates" role="group" aria-labelledby="templates-label"></div>
+          <div class="tool-label" id="palette-label" data-en="Palette">Палитра</div>
+          <div class="palette" role="group" aria-labelledby="palette-label">
+            <label class="custom-color" title="Свой цвет" data-en-label="Custom color"><input type="color" value="#e3a1ff" aria-label="Свой цвет" data-en-label="Custom color"></label>
+          </div>
+          <div class="studio-actions">
+            <button class="button primary" id="hang"><span data-en="Light up the sign">Зажечь вывеску</span> <svg class="icon"><use href="#out"/></svg></button>
+            <button class="button secondary" id="download"><svg class="icon"><use href="#save"/></svg><span data-en="Download PNG">Скачать PNG</span></button>
+          </div>
+          <p id="draw-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+    <div class="wrap">
+      <div class="desk">
+        <canvas id="room" width="260" height="158" role="img" aria-label="Рабочий стол у окна с видом на город. Нори спит у монитора." data-en-label="A desk by a window overlooking the city. Nori is asleep next to the monitor."></canvas>
+        <button class="square" id="lamp" aria-label="Настольная лампа" data-en-label="Desk lamp" aria-pressed="true"><svg class="icon"><use href="#sun"/></svg></button>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span>© <span id="year"></span> <span data-domain></span></span>
+    <button data-panel="contact"><span data-en="Contact">Связаться</span> <svg class="icon"><use href="#out"/></svg></button>
+    <a href="#home"><span data-en="Back to top">Наверх</span> <svg class="icon reverse"><use href="#down"/></svg></a>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-body">
+      <button id="close-panel" class="square" aria-label="Закрыть" data-en-label="Close" autofocus><svg class="icon"><use href="#close"/></svg></button>
+      <div class="panel-art"></div>
+      <div class="panel-text">
+        <p class="kicker"></p>
+        <h2 id="dialog-title"></h2>
+        <p class="description"></p>
+        <div class="tags"></div>
+        <div class="panel-actions"></div>
+        <p id="feedback" role="status"></p>
+      </div>
+    </div>
+  </dialog>
+  <noscript>Для просмотра интерактивной галереи включите JavaScript в браузере.</noscript>
+</body>
+</html>

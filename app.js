@@ -1,0 +1,362 @@
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const { text, field, bind } = locale;
+  const categoryName = name => text(name, Object.hasOwn(categoryNames, name) ? categoryNames[name] : name);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  function icon(id) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    use.setAttribute('href', '#' + id);
+    svg.classList.add('icon');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    return svg;
+  }
+
+  const canonical = $('link[rel="canonical"]').href;
+  const domain = new URL(canonical).hostname;
+  const dot = domain.indexOf('.');
+  const pageTitle = () => `${domain} — ${text('Портфолио', 'Portfolio')}`;
+  $('[data-name]').textContent = domain.slice(0, dot);
+  $('.brand [data-domain]').append(domain.slice(0, dot), element('b', '', domain.slice(dot)));
+  $('footer [data-domain]').textContent = domain;
+  bind(() => {
+    document.title = pageTitle();
+    $('[data-status]').textContent = field(profile, 'status');
+    $('#intro-text').textContent = field(profile, 'intro');
+  });
+  $('#year').textContent = new Date().getFullYear();
+
+  const menu = $('nav');
+  const toggle = $('.hamburger');
+  function setMenu(open) {
+    menu.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open);
+    toggle.querySelector('use').setAttribute('href', open ? '#close' : '#menu');
+  }
+  toggle.onclick = () => setMenu(!menu.classList.contains('open'));
+  document.addEventListener('click', event => {
+    if (!toggle.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.classList.contains('open')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  const gallery = $('.shelf');
+  const layout = $('#layout');
+  const indicators = $('.indicators');
+  const prev = $('#prev'), next = $('#next');
+  const filters = $('.filters');
+  let filtered = projects;
+  let lastStart = 0;
+  let active = 0;
+  let drag;
+  let suppressClick = false;
+  const cardWidth = () => (gallery.children[1]?.offsetLeft - gallery.firstElementChild?.offsetLeft) || gallery.clientWidth;
+
+  function showPosition() {
+    const position = Math.min(lastStart, Math.max(0, Math.round(gallery.scrollLeft / cardWidth())));
+    if (position === active) return;
+    active = position;
+    Array.from(indicators.children).forEach((button, index) => {
+      if (index === active) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    $('#gallery-status').textContent = filtered.length
+      ? `${field(filtered[active], 'title')}, ${active + 1} ${text('из', 'of')} ${filtered.length}`
+      : text('Нет проектов', 'No projects');
+  }
+
+  function goTo(index) {
+    const position = (index + lastStart + 1) % (lastStart + 1);
+    gallery.scrollTo({ left: position * cardWidth(), behavior: reduced.matches ? 'instant' : 'smooth' });
+  }
+
+  function measure() {
+    const columns = Number(getComputedStyle(gallery).getPropertyValue('--cols'));
+    lastStart = gallery.classList.contains('grid') ? 0 : Math.max(0, filtered.length - columns);
+    $('.directions').hidden = indicators.hidden = !lastStart;
+    indicators.replaceChildren();
+    if (lastStart) {
+      for (let i = 0; i <= lastStart; i++) {
+        const dot = element('button');
+        const title = field(filtered[i], 'title');
+        dot.setAttribute('aria-label', text(`Показать с проекта «${title}»`, `Show projects starting with ${title}`));
+        dot.onclick = () => goTo(i);
+        indicators.append(dot);
+      }
+    }
+    active = -1;
+    showPosition();
+  }
+  prev.onclick = () => goTo(active - 1);
+  next.onclick = () => goTo(active + 1);
+  function updateLayoutButton() {
+    const grid = gallery.classList.contains('grid');
+    layout.title = grid ? text('Показать каруселью', 'Show carousel') : text('Показать сеткой', 'Show grid');
+    layout.setAttribute('aria-label', layout.title);
+    layout.querySelector('use').setAttribute('href', grid ? '#slides' : '#grid');
+  }
+  layout.onclick = () => {
+    gallery.classList.toggle('grid');
+    updateLayoutButton();
+    gallery.scrollLeft = 0;
+    measure();
+  };
+  gallery.addEventListener('scroll', showPosition, { passive: true });
+  gallery.addEventListener('keydown', event => {
+    if (!filtered.length || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    if (event.target === gallery) return goTo(active + delta);
+    const count = filtered.length;
+    const target = (Array.from(gallery.children).indexOf(event.target) + count + delta) % count;
+    gallery.children[target].focus({ preventScroll: !gallery.classList.contains('grid') });
+    goTo(Math.min(lastStart, target));
+  });
+  // Touch uses native momentum and scroll snap. Mouse drag starts after the click threshold.
+  gallery.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !lastStart) return;
+    drag = { start: event.clientX, offset: gallery.scrollLeft, index: active };
+  });
+  gallery.addEventListener('pointermove', event => {
+    if (!drag || !event.buttons) return;
+    const distance = drag.start - event.clientX;
+    if (!suppressClick && Math.abs(distance) < 6) return;
+    if (!suppressClick) {
+      gallery.setPointerCapture(event.pointerId);
+      gallery.classList.add('dragging');
+      suppressClick = true;
+    }
+    gallery.scrollLeft = drag.offset + distance;
+  });
+  function finishDrag(event) {
+    if (drag && suppressClick) {
+      const distance = drag.start - event.clientX;
+      const steps = Math.abs(distance) > 45 ? Math.sign(distance) * Math.max(1, Math.round(Math.abs(distance) / cardWidth())) : 0;
+      gallery.classList.remove('dragging');
+      goTo(Math.min(lastStart, Math.max(0, drag.index + steps)));
+    }
+    drag = null;
+  }
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  function cover(project) {
+    if (project.cover === '@neon' || project.cover === '@grove') return pixelCover(project.cover);
+    const img = element('img');
+    img.alt = '';
+    img.draggable = false;
+    img.src = project.cover;
+    return img;
+  }
+
+  function updateCards() {
+    filtered.forEach((project, i) => {
+      const card = gallery.children[i];
+      card.querySelector('strong').textContent = field(project, 'title');
+      card.querySelector('.caption').textContent = field(project, 'caption');
+    });
+    measure();
+  }
+
+  function selectCategory(category) {
+    filtered = category ? projects.filter(p => p.category === category) : projects;
+    Array.from(filters.children).forEach(button => button.setAttribute('aria-pressed', button.dataset.category === category));
+    $('#count').textContent = String(filtered.length).padStart(2, '0');
+    gallery.replaceChildren();
+    filtered.forEach((project, i) => {
+      const card = element('button', 'card');
+      const art = element('span', 'art');
+      art.append(cover(project));
+      const meta = element('span', 'meta');
+      meta.append(element('strong'), icon('out'), element('span', 'caption'));
+      card.append(art, meta);
+      card.onclick = event => { if (!suppressClick || !event.detail) visitProject(project, filtered); };
+      gallery.append(card);
+      if (!reduced.matches) card.animate([{ opacity: .3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 270, delay: Math.min(i, 2) * 40, easing: 'ease-out' });
+    });
+    gallery.scrollLeft = 0;
+    updateCards();
+  }
+  for (const category of ['', ...new Set(projects.map(p => p.category))]) {
+    const button = element('button');
+    bind(() => { button.textContent = category ? categoryName(category) : text('Все', 'All'); });
+    button.dataset.category = category;
+    button.onclick = () => selectCategory(category);
+    filters.append(button);
+  }
+  bind(updateLayoutButton);
+  bind(() => {
+    if (filters.querySelector('[aria-pressed=true]')) updateCards();
+    else selectCategory('');
+  });
+  new ResizeObserver(measure).observe(gallery);
+
+  const dialog = $('dialog');
+  const actions = $('.panel-actions');
+  const feedback = $('#feedback');
+  const art = $('.panel-art');
+  const close = $('#close-panel');
+  function showPanel(kicker, title, description, tags = []) {
+    art.replaceChildren();
+    $('.kicker').textContent = kicker;
+    $('#dialog-title').textContent = title;
+    $('.description').textContent = description;
+    $('.panel-text .tags').replaceChildren(...tags.map(text => element('span', '', text)));
+    actions.replaceChildren();
+    feedback.textContent = '';
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    close.focus({ preventScroll: true });
+  }
+  function addAction(text, fn, symbol) {
+    const control = element(typeof fn === 'string' ? 'a' : 'button', `button ${actions.children.length ? 'secondary' : 'primary'}`, text);
+    if (typeof fn === 'string') {
+      control.href = fn;
+      if (!fn.startsWith('mailto:')) {
+        control.target = '_blank';
+        control.rel = 'noopener noreferrer';
+      }
+    } else control.onclick = fn;
+    control.append(icon(symbol));
+    actions.append(control);
+  }
+  const projectHash = p => '#project/' + encodeURIComponent(p.slug || p.title.trim().toLowerCase().replace(/\s+/g, '-'));
+  let currentProject = null;
+  const markLocation = () => {
+    const active = currentProject ? '#projects' : location.hash || '#home';
+    menu.querySelectorAll('a').forEach(a => {
+      if (a.hash === active) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  };
+  function showProject(project, list) {
+    currentProject = project;
+    const title = field(project, 'title');
+    document.title = `${title} — ${pageTitle()}`;
+    showPanel(`${categoryName(project.category)} · ${project.year}`, title, field(project, 'description'), project.stack);
+    art.append(cover(project));
+    if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out');
+    if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out');
+    if (list.length > 1) {
+      const following = list[(list.indexOf(project) + 1) % list.length];
+      addAction(text('Следующий проект', 'Next project'), () => visitProject(following, list), 'arrow');
+    }
+    const link = canonical + projectHash(project);
+    addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(link, text('Ссылка скопирована', 'Link copied')), 'link');
+    markLocation();
+  }
+  function visitProject(project, list) {
+    // Keep one history entry per open dialog so Back dismisses the whole gallery tour.
+    const method = currentProject ? 'replaceState' : 'pushState';
+    history[method](currentProject ? history.state : { fromGallery: true }, '', projectHash(project));
+    showProject(project, list);
+  }
+  function syncLocation() {
+    const project = projects.find(p => projectHash(p) === location.hash);
+    if (project) return showProject(project, projects);
+    currentProject = null;
+    if (dialog.open) dialog.close();
+    document.title = pageTitle();
+    markLocation();
+  }
+  window.addEventListener('hashchange', syncLocation);
+  dialog.addEventListener('close', () => {
+    if (!currentProject || dialog.open) return;
+    currentProject = null;
+    document.title = pageTitle();
+    if (history.state?.fromGallery) history.back();
+    else {
+      history.replaceState(null, '', '#projects');
+      $('#projects').scrollIntoView({ behavior: 'instant' });
+      markLocation();
+    }
+  });
+  syncLocation();
+  close.onclick = () => dialog.close();
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+
+  async function copyText(text, message) {
+    try {
+      await navigator.clipboard.writeText(text);
+      feedback.textContent = message;
+    } catch {
+      feedback.textContent = text;
+      const range = document.createRange();
+      range.selectNodeContents(feedback);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+  function contact() {
+    showPanel(field(profile, 'status'), text('Связаться', 'Get in touch'), profile.email);
+    addAction(text('Написать письмо', 'Send email'), `mailto:${profile.email}`, 'out');
+    addAction(text('Скопировать', 'Copy email'), () => copyText(profile.email, text('Адрес скопирован', 'Email address copied')), 'copy');
+  }
+  document.querySelectorAll('[data-panel="contact"]').forEach(button => { button.onclick = contact; });
+  let lastRandom;
+  $('#random').disabled = !projects.length;
+  $('#random').onclick = () => {
+    const pool = projects.length > 1 ? projects.filter(p => p !== lastRandom) : projects;
+    lastRandom = pool[Math.floor(Math.random() * pool.length)];
+    visitProject(lastRandom, projects);
+  };
+
+  // Original arpeggio. Scheduling against the audio clock keeps beats evenly spaced.
+  const sound = $('.sound');
+  let audio, beatTimer;
+  function startMusic() {
+    audio = new AudioContext();
+    const notes = [[48, 55, 62, 63], [44, 51, 55, 60], [51, 58, 62, 67], [46, 53, 58, 65]];
+    const pattern = [0, 1, 3, 2, 1, 2, 3, 1];
+    let beat = 0, when = audio.currentTime + .03;
+    function note(midi, duration, volume, type) {
+      const oscillator = audio.createOscillator(), gain = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(volume, when + .04);
+      gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(when);
+      oscillator.stop(when + duration);
+    }
+    function play() {
+      when = Math.max(when, audio.currentTime);
+      while (when < audio.currentTime + .45) {
+        const chord = notes[Math.floor(beat / 8) % 4];
+        if (beat % 8 === 0) note(chord[0] - 12, 3.4, .085, 'sine');
+        note(chord[pattern[beat % 8]] + 12, 1.5, .037, 'triangle');
+        when += .31;
+        beat++;
+      }
+    }
+    play();
+    beatTimer = setInterval(play, 180);
+  }
+  sound.hidden = !window.AudioContext;
+  function updateMusicTitle() {
+    sound.title = audio ? text('Выключить музыку', 'Turn music off') : text('Включить музыку', 'Turn music on');
+  }
+  bind(updateMusicTitle);
+  sound.onclick = () => {
+    if (audio) {
+      clearInterval(beatTimer);
+      audio.close();
+      audio = null;
+    } else startMusic();
+    sound.setAttribute('aria-pressed', !!audio);
+    updateMusicTitle();
+  };
+})();
