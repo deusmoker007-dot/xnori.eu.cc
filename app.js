@@ -211,8 +211,105 @@
   const feedback = $('#feedback');
   const art = $('.panel-art');
   const close = $('#close-panel');
+  const releaseBox = $('.release-box');
+  const releasePage = $('#release-page');
+  const releaseMeta = $('#release-meta');
+  const releaseStatus = $('#release-status');
+  const releaseAssets = $('#release-assets');
+  let releaseRequest = 0;
+  let releaseView = null;
+  const gitlabProject = source => {
+    try {
+      const url = new URL(source);
+      if (url.protocol !== 'https:' || !['gitlab.com', 'www.gitlab.com'].includes(url.hostname)) return null;
+      const path = decodeURIComponent(url.pathname).split('/-/')[0].replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+      if (path.split('/').length < 2) return null;
+      return {
+        project: `${url.origin}/${path}`,
+        api: `${url.origin}/api/v4/projects/${encodeURIComponent(path)}/releases/permalink/latest`,
+        latest: `${url.origin}/${path}/-/releases/permalink/latest`,
+      };
+    } catch { return null; }
+  };
+  const releaseAssetName = asset => {
+    if (typeof asset.name === 'string' && asset.name.trim()) return asset.name.trim();
+    try { return decodeURIComponent(new URL(asset.direct_asset_url || asset.url).pathname.split('/').pop() || ''); }
+    catch { return ''; }
+  };
+  const releaseDate = value => {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.valueOf())) return '';
+    return date.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-US' : 'ru-RU', { year:'numeric', month:'short', day:'numeric' });
+  };
+  function resetRelease() {
+    releaseRequest += 1;
+    releaseView = null;
+    releaseBox.hidden = true;
+    releasePage.hidden = true;
+    releasePage.removeAttribute('href');
+    releaseMeta.textContent = '';
+    releaseStatus.textContent = '';
+    releaseAssets.replaceChildren();
+  }
+  function renderRelease() {
+    if (!releaseView) return;
+    const { project, state, release, assets } = releaseView;
+    const target = gitlabProject(project.source);
+    releaseBox.hidden = false;
+    releasePage.hidden = false;
+    releasePage.href = state === 'none' ? target.project : target.latest;
+    releasePage.textContent = state === 'none' ? text('Открыть проект', 'Open project') : text('Страница релиза', 'Release page');
+    releaseMeta.textContent = release ? [release.name || release.tag_name, releaseDate(release.released_at)].filter(Boolean).join(' · ') : '';
+    releaseStatus.textContent = ({
+      loading:text('Загружаю последний релиз...', 'Loading latest release...'),
+      none:text('Публичный релиз не найден. Проверьте, что проект открыт.', 'No public release found. Check that the project is public.'),
+      error:text('Не удалось загрузить данные релиза.', 'Could not load release data.'),
+      empty:text('В последнем релизе нет файлов для скачивания.', 'The latest release has no downloadable files.'),
+      ready:text('Файлы последнего релиза', 'Files in the latest release'),
+    })[state];
+    releaseAssets.replaceChildren(...assets.map(asset => {
+      const link = element('a', 'release-asset', `${text('Скачать', 'Download')} ${releaseAssetName(asset)}`);
+      link.href = asset.direct_asset_url || asset.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.append(icon('save'));
+      return link;
+    }));
+  }
+  bind(() => renderRelease());
+  async function loadRelease(project) {
+    const target = gitlabProject(project.source);
+    if (!target) return;
+    const request = ++releaseRequest;
+    releaseView = { project, state:'loading', release:null, assets:[] };
+    renderRelease();
+    try {
+      const response = await fetch(target.api, { headers:{Accept:'application/json'}, cache:'no-store', signal:AbortSignal.timeout(12000) });
+      if (request !== releaseRequest) return;
+      if (response.status === 404) {
+        releaseView = { project, state:'none', release:null, assets:[] };
+        renderRelease();
+        return;
+      }
+      if (!response.ok) throw Error(`GitLab ${response.status}`);
+      const release = await response.json();
+      const links = Array.isArray(release.assets?.links) ? release.assets.links : [];
+      const assets = links.filter(asset => {
+        const href = asset.direct_asset_url || asset.url;
+        return asset && typeof asset === 'object' && typeof href === 'string' && URL.canParse(href) && new URL(href).protocol === 'https:' && releaseAssetName(asset);
+      });
+      releaseView = { project, state:assets.length ? 'ready' : 'empty', release, assets };
+      renderRelease();
+    } catch (error) {
+      if (request !== releaseRequest) return;
+      releaseView = { project, state:'error', release:null, assets:[] };
+      renderRelease();
+      console.warn('GitLab release unavailable', error);
+    }
+  }
   function showPanel(kicker, title, description, tags = []) {
     art.replaceChildren();
+    resetRelease();
     $('.kicker').hidden = !kicker;
     $('.kicker').textContent = kicker || '';
     $('#dialog-title').textContent = title;
@@ -251,6 +348,7 @@
     document.title = `${title} — ${pageTitle()}`;
     showPanel(`${categoryName(project.category)} · ${project.year}`, title, field(project, 'description'), project.stack);
     art.append(cover(project));
+    loadRelease(project);
     if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out');
     if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out');
     if (list.length > 1) {

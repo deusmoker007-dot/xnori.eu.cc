@@ -23,6 +23,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
 a, button { font: inherit; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+a[href] { cursor: pointer; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 button, a { transition: color .2s, background-color .2s, border-color .2s, transform .2s, box-shadow .2s; }
 button:disabled { cursor: default; opacity: .35; }
@@ -146,6 +147,17 @@ dialog[open] { animation: reveal .27s ease-out; }
 .tags, .panel-actions { flex-wrap: wrap; gap: 10px; }
 .tags:not(:empty) { margin-top: 20px; }
 .tags span { border-radius: 6px; padding: 5px 11px; color: #ccbaff; font-size: 13px; background-color: #2b2444; }
+.release-box { margin-top: 26px; padding-top: 19px; border-top: 1px solid #3b3456; }
+.release-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.release-head h3 { margin: 0; font-size: 18px; }
+.release-head a { display: inline-flex; align-items: center; min-height: 44px; color: #cdbaff; font-size: 13px; text-decoration: underline; }
+.release-head a:hover { color: #f0e7ff; }
+#release-meta, #release-status { margin: 7px 0 0; color: #bdb7d2; font-size: 13px; }
+#release-assets { display: grid; gap: 8px; margin-top: 13px; }
+.release-asset { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 9px 12px; color: #f3efff; background: #211d37; border: 1px solid #51466e; border-radius: 8px; overflow-wrap: anywhere; }
+.release-asset:hover { color: #e1cfff; border-color: #ac95ef; }
+.release-asset:active { transform: translateY(1px); background: #29233f; }
+.release-asset .icon { flex: none; width: 17px; }
 .panel-actions { margin-top: 27px; }
 .panel-actions .button { min-height: 44px; padding-inline: 16px; font-size: 14px; }
 #feedback:not(:empty) { margin-top: 15px; color: #80e4ce; font-size: 14px; }
