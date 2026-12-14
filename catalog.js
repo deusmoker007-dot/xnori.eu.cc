@@ -1,5 +1,6 @@
 const catalogApi = location.origin === 'http://127.0.0.1:8472' ? 'http://127.0.0.1:8473' : 'https://xnori-catalog.pages.dev';
 function projectCover(slug, cover) {
+  if (slug === 'slimerush') return 'assets/cover-slimerush.png';
   if (['@neon','@grove'].includes(cover) && ['nexus','draevix','nebula'].includes(slug)) return `assets/cover-${slug}.png`;
   return cover;
 }
