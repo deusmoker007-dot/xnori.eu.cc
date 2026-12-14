@@ -370,6 +370,7 @@
     art.append(cover(project));
     loadRelease(project);
     if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out', text('Код', 'Code'));
+    else if (project.url && project.slug === 'slimerush') addAction(text('Играть в браузере', 'Play in browser'), project.url, 'out', text('Играть', 'Play'));
     else if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out', text('Открыть', 'View'));
     if (list.length > 1) {
       const following = list[(list.indexOf(project) + 1) % list.length];

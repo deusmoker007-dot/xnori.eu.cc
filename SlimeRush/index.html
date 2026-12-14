@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slime Rush 3D — Лес мутаций</title>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #142344; }
+    body { color: #fffef4; font: bold 17px system-ui, sans-serif; }
+    canvas { display: block; outline: none; touch-action: none; }
+    #status { position: fixed; inset: 0; display: grid; justify-items: center; align-content: center;
+      gap: 24px; background: radial-gradient(ellipse at center, #265075, #142344 75%); }
+    img { width: min(65vw, 65vh, 460px); height: auto; }
+    progress { accent-color: #b5fb4a; width: min(65vw, 340px); height: 20px; }
+    #notice { text-align: center; max-width: min(88vw, 520px); }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="Slime Rush 3D. Нажми Enter, чтобы начать игру."></canvas>
+  <div id="status" role="status">
+    <img src="index.png" alt="Slime Rush">
+    <progress id="bar" aria-label="Загрузка игры"></progress>
+    <div id="notice">Загружаем лес мутаций…</div>
+    <noscript>Для игры включи JavaScript в браузере.</noscript>
+  </div>
+  <script src="index.js"></script>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const overlay = document.getElementById('status');
+    const bar = document.getElementById('bar');
+    const notice = document.getElementById('notice');
+
+    // Some embedded browsers provide a logical key without its physical code.
+    function fillKeyCode(event) {
+      if (event.code || event.isComposing) return;
+      const key = event.key;
+      let code = { ' ': 'Space', Shift: 'ShiftLeft' }[key] || key;
+      if (/^[a-z]$/i.test(key)) code = 'Key' + key.toUpperCase();
+      if (/^[0-9]$/.test(key)) code = 'Digit' + key;
+      if (code) Object.defineProperty(event, 'code', {value: code});
+    }
+    canvas.addEventListener('keydown', fillKeyCode, true);
+    canvas.addEventListener('keyup', fillKeyCode, true);
+
+    // Pointer lock is optional in an iframe. The game also supports click-and-drag.
+    window.SlimeControls = {
+      playing: false,
+      dragOnly: false,
+      get captured() { return document.pointerLockElement === canvas; },
+      async setPlaying(active) {
+        this.playing = active;
+        if (!active) {
+          if (this.captured) document.exitPointerLock();
+          return;
+        }
+        if (this.dragOnly || this.captured || !canvas.requestPointerLock || !document.hasFocus()) return;
+        if (navigator.userActivation && !navigator.userActivation.isActive) return;
+        try {
+          await canvas.requestPointerLock();
+        } catch (error) {
+          if (!(error instanceof DOMException)) throw error;
+          this.dragOnly = ['NotSupportedError', 'WrongDocumentError'].includes(error.name);
+        }
+      }
+    };
+    document.addEventListener('pointerlockchange', () => {
+      if (!SlimeControls.playing && SlimeControls.captured) document.exitPointerLock();
+    });
+
+    const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1584772,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    const threads = false;
+    async function start() {
+      const missing = Engine.getMissingFeatures({threads});
+      if (missing.length) {
+        bar.hidden = true;
+        notice.textContent = 'Для игры нужен браузер с поддержкой WebGL 2 и WebAssembly. ' + missing.join(' ');
+        return;
+      }
+      const engine = new Engine(config);
+      await engine.startGame({onProgress(current, total) {
+        if (total > 0) {
+          bar.max = total;
+          bar.value = current;
+          if (current === total) notice.textContent = 'Знакомимся со слизнями…';
+        }
+      }});
+      overlay.remove();
+    }
+    start().catch(error => {
+      console.error(error);
+      bar.hidden = true;
+      notice.textContent = location.protocol === 'file:'
+        ? 'Открой игру через веб-сервер по HTTP или HTTPS.'
+        : 'Игра не загрузилась. Проверь соединение и обнови страницу.';
+    });
+  </script>
+</body>
+</html>
+
