@@ -212,22 +212,17 @@
   const art = $('.panel-art');
   const close = $('#close-panel');
   const releaseBox = $('.release-box');
-  const releasePage = $('#release-page');
   const releaseStatus = $('#release-status');
   const releaseList = $('#release-list');
   let releaseRequest = 0;
   let releaseView = null;
-  const gitlabProject = source => {
+  const gitlabReleasesUrl = source => {
     try {
       const url = new URL(source);
       if (url.protocol !== 'https:' || !['gitlab.com', 'www.gitlab.com'].includes(url.hostname)) return null;
       const path = decodeURIComponent(url.pathname).split('/-/')[0].replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
       if (path.split('/').length < 2) return null;
-      return {
-        project: `${url.origin}/${path}`,
-        api: `${url.origin}/api/v4/projects/${encodeURIComponent(path)}/releases?order_by=released_at&sort=desc&per_page=20`,
-        latest: `${url.origin}/${path}/-/releases/permalink/latest`,
-      };
+      return `${url.origin}/api/v4/projects/${encodeURIComponent(path)}/releases?order_by=released_at&sort=desc&per_page=20`;
     } catch { return null; }
   };
   const releaseAssetName = asset => {
@@ -244,8 +239,6 @@
     releaseRequest += 1;
     releaseView = null;
     releaseBox.hidden = true;
-    releasePage.hidden = true;
-    releasePage.removeAttribute('href');
     releaseStatus.textContent = '';
     releaseList.replaceChildren();
   }
@@ -276,31 +269,28 @@
   }
   function renderRelease() {
     if (!releaseView) return;
-    const { target, state, releases = [] } = releaseView;
+    const { state, releases = [] } = releaseView;
     releaseBox.hidden = false;
-    releasePage.hidden = false;
-    releasePage.href = state === 'none' ? target.project : target.latest;
-    releasePage.textContent = state === 'none' ? text('Открыть проект', 'Open project') : text('Последний релиз на GitLab', 'Latest release on GitLab');
     releaseStatus.textContent = ({
       loading:text('Загружаем версии…', 'Loading versions…'),
       none:text('Публичных релизов пока нет.', 'No public releases yet.'),
-      error:text('Не удалось загрузить версии. Откройте релиз на GitLab.', 'Could not load versions. Open the release on GitLab.'),
+      error:text('Не удалось загрузить версии. Откройте карточку ещё раз.', 'Could not load versions. Reopen the project to retry.'),
       ready:'',
     })[state];
     releaseList.replaceChildren(...releases.map(releaseRow));
   }
   bind(() => renderRelease());
   async function loadRelease(project) {
-    const target = gitlabProject(project.source);
-    if (!target) return;
+    const api = gitlabReleasesUrl(project.source);
+    if (!api) return;
     const request = ++releaseRequest;
-    releaseView = { target, state:'loading' };
+    releaseView = { state:'loading' };
     renderRelease();
     try {
       const releases = [];
       const signal = AbortSignal.timeout(12000);
       for (let page = 1; releases.length < 5; page++) {
-        const response = await fetch(`${target.api}&page=${page}`, { cache:'no-store', signal });
+        const response = await fetch(`${api}&page=${page}`, { cache:'no-store', signal });
         if (request !== releaseRequest) return;
         if (response.status === 404 && page === 1) break;
         if (!response.ok) throw Error(`GitLab ${response.status}`);
@@ -312,11 +302,11 @@
         }
         if (batch.length < 20) break;
       }
-      releaseView = { target, state:releases.length ? 'ready' : 'none', releases };
+      releaseView = { state:releases.length ? 'ready' : 'none', releases };
       renderRelease();
     } catch (error) {
       if (request !== releaseRequest) return;
-      releaseView = { target, state:'error' };
+      releaseView = { state:'error' };
       renderRelease();
       console.warn('GitLab release unavailable', error);
     }
@@ -363,8 +353,8 @@
     showPanel(`${categoryName(project.category)} · ${project.year}`, title, field(project, 'description'), project.stack);
     art.append(cover(project));
     loadRelease(project);
-    if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out');
     if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out');
+    else if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out');
     if (list.length > 1) {
       const following = list[(list.indexOf(project) + 1) % list.length];
       addAction(text('Следующий проект', 'Next project'), () => visitProject(following, list), 'arrow');
