@@ -152,8 +152,19 @@ dialog[open] { animation: reveal .27s ease-out; }
 .release-head h3 { margin: 0; font-size: 18px; }
 .release-head a { display: inline-flex; align-items: center; min-height: 44px; color: #cdbaff; font-size: 13px; text-decoration: underline; }
 .release-head a:hover { color: #f0e7ff; }
-#release-meta, #release-status { margin: 7px 0 0; color: #bdb7d2; font-size: 13px; }
-#release-assets { display: grid; gap: 8px; margin-top: 13px; }
+#release-status, .release-files { color: #d0cde4; font-size: 14px; }
+.release-row { margin-top: 8px; }
+.release-row summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: 8px; cursor: pointer; background: #25203e; font-size: 15px; overflow-wrap: anywhere; }
+.release-row summary::-webkit-details-marker { display: none; }
+.release-row summary strong { flex: 1; }
+.release-row summary small { display: inline-block; margin-left: 8px; color: #cfbaff; font-weight: 500; }
+.release-row summary span { color: #cec7e4; font-size: 13px; }
+.release-row summary::after { content: ''; flex: none; width: 7px; height: 7px; border: solid #cfbaff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px,-2px); }
+.release-row[open] summary::after { transform: rotate(225deg) translate(-2px,-2px); }
+.release-row summary:hover, .release-row[open] summary { background: #392e56; }
+.release-row summary:active { background: #503e74; }
+.release-row summary:focus-visible { outline: 3px solid #d6baff; outline-offset: 3px; }
+.release-files { display: grid; gap: 6px; padding-block: 8px; }
 .release-asset { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 9px 12px; color: #f3efff; background: #211d37; border: 1px solid #51466e; border-radius: 8px; overflow-wrap: anywhere; }
 .release-asset:hover { color: #e1cfff; border-color: #ac95ef; }
 .release-asset:active { transform: translateY(1px); background: #29233f; }

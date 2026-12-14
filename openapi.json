@@ -23,7 +23,7 @@
       "category":{"type":"string","enum":["Веб","Игры","Приложения"]},"year":{"type":"string","pattern":"^[0-9]{4}$"},
       "en":{"type":"object","properties":{"title":{"type":"string"},"caption":{"type":"string"},"description":{"type":"string"}}},
       "stack":{"type":"array","maxItems":20,"items":{"type":"string","maxLength":48}},
-      "url":{"type":"string"},"source":{"type":"string","description":"Ссылка на репозиторий. Для публичного проекта GitLab сайт автоматически показывает файлы последнего релиза."},"cover":{"type":"string","description":"Для новой карточки выберите @neon или @grove либо передайте image."},
+      "url":{"type":"string"},"source":{"type":"string","description":"Ссылка на репозиторий. Для публичного проекта GitLab сайт показывает до пяти последних опубликованных релизов и их файлы."},"cover":{"type":"string","description":"Для новой карточки выберите @neon или @grove либо передайте image."},
       "image":{"type":"string","writeOnly":true,"description":"Data URL в base64 для PNG, JPEG или WebP до 1 МиБ"},"version":{"type":"string"}
     }}}
   }

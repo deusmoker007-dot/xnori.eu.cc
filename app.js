@@ -213,9 +213,8 @@
   const close = $('#close-panel');
   const releaseBox = $('.release-box');
   const releasePage = $('#release-page');
-  const releaseMeta = $('#release-meta');
   const releaseStatus = $('#release-status');
-  const releaseAssets = $('#release-assets');
+  const releaseList = $('#release-list');
   let releaseRequest = 0;
   let releaseView = null;
   const gitlabProject = source => {
@@ -226,7 +225,7 @@
       if (path.split('/').length < 2) return null;
       return {
         project: `${url.origin}/${path}`,
-        api: `${url.origin}/api/v4/projects/${encodeURIComponent(path)}/releases/permalink/latest`,
+        api: `${url.origin}/api/v4/projects/${encodeURIComponent(path)}/releases?order_by=released_at&sort=desc&per_page=20`,
         latest: `${url.origin}/${path}/-/releases/permalink/latest`,
       };
     } catch { return null; }
@@ -247,62 +246,77 @@
     releaseBox.hidden = true;
     releasePage.hidden = true;
     releasePage.removeAttribute('href');
-    releaseMeta.textContent = '';
     releaseStatus.textContent = '';
-    releaseAssets.replaceChildren();
+    releaseList.replaceChildren();
+  }
+  function releaseRow(release, index) {
+    const row = element('details', 'release-row');
+    row.name = 'versions';
+    const summary = element('summary');
+    const version = element('strong', '', release.tag_name);
+    if (!index) version.append(element('small', '', text('Последняя', 'Latest')));
+    summary.append(version, element('span', '', releaseDate(release.released_at)));
+    const files = element('div', 'release-files');
+    for (const asset of release.assets?.links || []) {
+      const href = asset?.direct_asset_url || asset?.url;
+      if (!URL.canParse(href) || new URL(href).protocol !== 'https:') continue;
+      const name = releaseAssetName(asset);
+      if (!name) continue;
+      const link = element('a', 'release-asset', name);
+      link.href = href;
+      link.setAttribute('aria-label', `${text('Скачать', 'Download')} ${name} (${release.tag_name})`);
+      link.rel = 'noopener noreferrer';
+      link.target = '_blank';
+      link.append(icon('save'));
+      files.append(link);
+    }
+    if (!files.childElementCount) files.textContent = text('К этой версии файлы не прикреплены.', 'No files attached to this version.');
+    row.append(summary, files);
+    return row;
   }
   function renderRelease() {
     if (!releaseView) return;
-    const { project, state, release, assets } = releaseView;
-    const target = gitlabProject(project.source);
+    const { target, state, releases = [] } = releaseView;
     releaseBox.hidden = false;
     releasePage.hidden = false;
     releasePage.href = state === 'none' ? target.project : target.latest;
-    releasePage.textContent = state === 'none' ? text('Открыть проект', 'Open project') : text('Страница релиза', 'Release page');
-    releaseMeta.textContent = release ? [release.name || release.tag_name, releaseDate(release.released_at)].filter(Boolean).join(' · ') : '';
+    releasePage.textContent = state === 'none' ? text('Открыть проект', 'Open project') : text('Последний релиз на GitLab', 'Latest release on GitLab');
     releaseStatus.textContent = ({
-      loading:text('Загружаю последний релиз...', 'Loading latest release...'),
-      none:text('Публичный релиз не найден. Проверьте, что проект открыт.', 'No public release found. Check that the project is public.'),
-      error:text('Не удалось загрузить данные релиза.', 'Could not load release data.'),
-      empty:text('В последнем релизе нет файлов для скачивания.', 'The latest release has no downloadable files.'),
-      ready:text('Файлы последнего релиза', 'Files in the latest release'),
+      loading:text('Загружаем версии…', 'Loading versions…'),
+      none:text('Публичных релизов пока нет.', 'No public releases yet.'),
+      error:text('Не удалось загрузить версии. Откройте релиз на GitLab.', 'Could not load versions. Open the release on GitLab.'),
+      ready:'',
     })[state];
-    releaseAssets.replaceChildren(...assets.map(asset => {
-      const link = element('a', 'release-asset', `${text('Скачать', 'Download')} ${releaseAssetName(asset)}`);
-      link.href = asset.direct_asset_url || asset.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.append(icon('save'));
-      return link;
-    }));
+    releaseList.replaceChildren(...releases.map(releaseRow));
   }
   bind(() => renderRelease());
   async function loadRelease(project) {
     const target = gitlabProject(project.source);
     if (!target) return;
     const request = ++releaseRequest;
-    releaseView = { project, state:'loading', release:null, assets:[] };
+    releaseView = { target, state:'loading' };
     renderRelease();
     try {
-      const response = await fetch(target.api, { headers:{Accept:'application/json'}, cache:'no-store', signal:AbortSignal.timeout(12000) });
-      if (request !== releaseRequest) return;
-      if (response.status === 404) {
-        releaseView = { project, state:'none', release:null, assets:[] };
-        renderRelease();
-        return;
+      const releases = [];
+      const signal = AbortSignal.timeout(12000);
+      for (let page = 1; releases.length < 5; page++) {
+        const response = await fetch(`${target.api}&page=${page}`, { cache:'no-store', signal });
+        if (request !== releaseRequest) return;
+        if (response.status === 404 && page === 1) break;
+        if (!response.ok) throw Error(`GitLab ${response.status}`);
+        const batch = await response.json();
+        if (request !== releaseRequest) return;
+        for (const release of batch) {
+          if (release?.tag_name && !release.upcoming_release) releases.push(release);
+          if (releases.length === 5) break;
+        }
+        if (batch.length < 20) break;
       }
-      if (!response.ok) throw Error(`GitLab ${response.status}`);
-      const release = await response.json();
-      const links = Array.isArray(release.assets?.links) ? release.assets.links : [];
-      const assets = links.filter(asset => {
-        const href = asset.direct_asset_url || asset.url;
-        return asset && typeof asset === 'object' && typeof href === 'string' && URL.canParse(href) && new URL(href).protocol === 'https:' && releaseAssetName(asset);
-      });
-      releaseView = { project, state:assets.length ? 'ready' : 'empty', release, assets };
+      releaseView = { target, state:releases.length ? 'ready' : 'none', releases };
       renderRelease();
     } catch (error) {
       if (request !== releaseRequest) return;
-      releaseView = { project, state:'error', release:null, assets:[] };
+      releaseView = { target, state:'error' };
       renderRelease();
       console.warn('GitLab release unavailable', error);
     }
