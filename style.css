@@ -168,6 +168,16 @@ dialog[open] { animation: reveal .27s ease-out; }
 .release-asset .icon { flex: none; width: 17px; }
 .panel-actions { margin-top: 27px; }
 .panel-actions .button { min-height: 44px; padding-inline: 16px; font-size: 14px; }
+.action-short { display: none; }
+.panel-actions:has(.action-short) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.panel-actions:has(.action-short) .button { padding: 8px 4px; font-size: 13px; text-align: center; }
+.panel-actions:has(.action-short) .icon { display: none; }
+@media (max-width: 580px) {
+  .panel-actions:has(.action-short) .action-label { display: none; }
+  .panel-actions .action-short { display: block; }
+  .panel-actions:has(.action-short) .button { flex-direction: column-reverse; gap: 5px; }
+  .panel-actions:has(.action-short) .icon { display: block; width: 17px; height: 17px; }
+}
 #feedback:not(:empty) { margin-top: 15px; color: #80e4ce; font-size: 14px; }
 
 @media (max-width: 1240px) {

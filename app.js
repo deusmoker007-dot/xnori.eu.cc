@@ -325,8 +325,13 @@
     dialog.scrollTop = 0;
     close.focus({ preventScroll: true });
   }
-  function addAction(text, fn, symbol) {
-    const control = element(typeof fn === 'string' ? 'a' : 'button', `button ${actions.children.length ? 'secondary' : 'primary'}`, text);
+  function addAction(text, fn, symbol, compact) {
+    const control = element(typeof fn === 'string' ? 'a' : 'button', `button ${actions.children.length ? 'secondary' : 'primary'}`);
+    control.append(element('span', 'action-label', text));
+    if (compact) {
+      control.setAttribute('aria-label', text);
+      control.append(element('span', 'action-short', compact));
+    }
     if (typeof fn === 'string') {
       control.href = fn;
       if (!fn.startsWith('mailto:')) {
@@ -353,14 +358,14 @@
     showPanel(`${categoryName(project.category)} · ${project.year}`, title, field(project, 'description'), project.stack);
     art.append(cover(project));
     loadRelease(project);
-    if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out');
-    else if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out');
+    if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out', text('Код', 'Code'));
+    else if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out', text('Открыть', 'View'));
     if (list.length > 1) {
       const following = list[(list.indexOf(project) + 1) % list.length];
-      addAction(text('Следующий проект', 'Next project'), () => visitProject(following, list), 'arrow');
+      addAction(text('Следующий проект', 'Next project'), () => visitProject(following, list), 'arrow', text('Далее', 'Next'));
     }
     const link = canonical + projectHash(project);
-    addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(link, text('Ссылка скопирована', 'Link copied')), 'link');
+    addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(link, text('Ссылка скопирована', 'Link copied')), 'link', text('Ссылка', 'Copy link'));
     markLocation();
   }
   function visitProject(project, list) {
