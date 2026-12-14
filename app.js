@@ -230,6 +230,11 @@
     try { return decodeURIComponent(new URL(asset.direct_asset_url || asset.url).pathname.split('/').pop() || ''); }
     catch { return ''; }
   };
+  const releaseAssetAllowed = name => {
+    const file = name.toLowerCase().split(/[?#]/, 1)[0];
+    if (/(^|[^a-z0-9])(?:source|sources|source[-_]?code|src|sha(?:-?256|-?512)(?:sum|sums)?|checksums?|md5(?:sum|sums)?|signatures?)(?=$|[^a-z0-9])/i.test(file)) return false;
+    return /\.(?:zip|exe|msi|msix|appx|appxbundle|msixbundle|dmg|pkg|deb|rpm|appimage|apk|aab|ipa|7z|rar|tar|tgz|tar\.(?:gz|xz|bz2|zst)|flatpak(?:ref)?|snap|run|bin|jar|iso)$/i.test(file);
+  };
   const releaseDate = value => {
     const date = new Date(value);
     if (!value || Number.isNaN(date.valueOf())) return '';
@@ -254,7 +259,7 @@
       const href = asset?.direct_asset_url || asset?.url;
       if (!URL.canParse(href) || new URL(href).protocol !== 'https:') continue;
       const name = releaseAssetName(asset);
-      if (!name) continue;
+      if (!name || !releaseAssetAllowed(name)) continue;
       const link = element('a', 'release-asset', name);
       link.href = href;
       link.setAttribute('aria-label', `${text('Скачать', 'Download')} ${name} (${release.tag_name})`);
@@ -263,7 +268,7 @@
       link.append(icon('save'));
       files.append(link);
     }
-    if (!files.childElementCount) files.textContent = text('К этой версии файлы не прикреплены.', 'No files attached to this version.');
+    if (!files.childElementCount) files.textContent = text('Нет подходящих файлов для скачивания.', 'No supported downloads in this version.');
     row.append(summary, files);
     return row;
   }
