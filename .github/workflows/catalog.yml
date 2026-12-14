@@ -1,0 +1,16 @@
+name: Check project catalog
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/catalog.yml', '_api/**']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check public catalog and origin
+        run: |
+          curl -fsS --max-time 15 --dump-header headers https://xnori-catalog.pages.dev/projects -o catalog.json
+          grep -i 'access-control-allow-origin: https://xnori.eu.cc' headers
+          jq -e 'type=="array" and all(.[]; .slug and .version and .title)' catalog.json

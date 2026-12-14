@@ -1,0 +1,8 @@
+{
+  "name": "xnori-projects",
+  "main": "worker.js",
+  "compatibility_date": "2026-02-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{"binding":"DB","database_name":"xnori-projects","database_id":"7b7d6d17-df8a-400e-b058-dbac1fb8c374"}]
+}

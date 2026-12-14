@@ -1,0 +1,6 @@
+{
+  "name":"xnori-catalog",
+  "pages_build_output_dir":"./public",
+  "compatibility_date":"2026-02-01",
+  "d1_databases":[{"binding":"DB","database_name":"xnori-projects","database_id":"7b7d6d17-df8a-400e-b058-dbac1fb8c374"}]
+}
