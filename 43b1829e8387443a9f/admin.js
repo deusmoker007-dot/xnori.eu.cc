@@ -34,6 +34,7 @@
       const status = document.createElement('p');
       status.setAttribute('role','status');
       status.textContent = 'Подождите…';
+      if (control.classList.contains('pin-toggle')) status.className = 'pin-status';
       control.after(status);
       message('');
       try { await task(); }
@@ -51,23 +52,44 @@
     img.src = src.startsWith('assets/') ? '../'+src : src;
     return img;
   }
-  async function refresh() {
+  async function refresh(focusSlug) {
     const projects = await request('/projects');
     $('#total').textContent = projects.length;
     $('#list').replaceChildren();
+    let focusPin;
     for (const p of projects) {
+      const row = document.createElement('div');
+      row.className = 'project-row';
       const button = document.createElement('button');
       button.className = 'entry';
       const label = document.createElement('span');
       const meta = document.createElement('small');
       meta.textContent = `${p.category} · ${p.year}`;
       label.append(p.title,meta);
-      button.append(preview(p.cover),label);
+      button.append(preview(projectCover(p.slug,p.cover)),label);
       button.onclick = () => { if (!busy) edit(p); };
-      $('#list').append(button);
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pin-toggle';
+      pin.title = p.pinOrder ? 'Открепить' : 'Закрепить';
+      pin.setAttribute('aria-label',`Закрепить «${p.title}»`);
+      pin.setAttribute('aria-pressed',String(!!p.pinOrder));
+      pin.onclick = action(async () => {
+        try {
+          await request('/projects/'+p.slug,'PATCH',{version:p.version,pinned:!p.pinOrder});
+        } catch (error) {
+          if (error.status===409) await refresh(p.slug);
+          throw error;
+        }
+        await refresh(p.slug);
+      });
+      if (p.slug===focusSlug) focusPin = pin;
+      row.append(button,pin);
+      $('#list').append(row);
     }
     if (!projects.length) $('#list').textContent = 'Проектов пока нет.';
-    show(dashboard);
+    if (!focusSlug) show(dashboard);
+    focusPin?.focus();
   }
   login.onsubmit = action(async () => {
     const credentials = Object.fromEntries(new FormData(login));
@@ -102,7 +124,7 @@
     fields.cover.length = 2;
     if (p && !p.cover.startsWith('@')) fields.cover.add(new Option('Текущая обложка',p.cover));
     fields.cover.value = p?.cover || '@neon';
-    $('#preview').replaceChildren(preview(fields.cover.value));
+    $('#preview').replaceChildren(preview(projectCover(p?.slug,fields.cover.value)));
     editor.querySelector('details').open = false;
     show(editor);
   }
@@ -111,13 +133,13 @@
   fields.cover.onchange = () => {
     image = undefined;
     $('#upload').value = '';
-    $('#preview').replaceChildren(preview(fields.cover.value));
+    $('#preview').replaceChildren(preview(projectCover(current?.slug,fields.cover.value)));
   };
   $('#upload').onchange = action(async () => {
     const file = $('#upload').files[0];
     if (!file) return;
     image = undefined;
-    $('#preview').replaceChildren(preview(fields.cover.value));
+    $('#preview').replaceChildren(preview(projectCover(current?.slug,fields.cover.value)));
     $('#upload').value = '';
     if (file.size > 12*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('Выберите JPEG, WebP или PNG до 12 МБ.');
     const bitmap = await createImageBitmap(file);

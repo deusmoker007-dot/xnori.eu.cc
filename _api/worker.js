@@ -63,6 +63,7 @@ function project(input, prev = {}) {
   requireThat(['Веб','Игры','Приложения'].includes(p.category),'Укажите категорию');
   requireThat(/^\d{4}$/.test(String(p.year)), 'Укажите год');
   const result = {slug:p.slug,category:p.category,year:String(p.year),en:{}};
+  if (prev.pinOrder) result.pinOrder = prev.pinOrder;
   requireThat(!p.en || (typeof p.en==='object' && !Array.isArray(p.en)),'Проверьте перевод');
   for (const [field,max] of Object.entries({title:96,caption:180,description:4000})) {
     result[field] = string(p[field],max,true);
@@ -101,7 +102,8 @@ async function route(request,env) {
   const now = Math.floor(Date.now()/1000);
   if (method==='OPTIONS') return new Response(null,{status:204});
   if (method==='GET' && path==='/projects') {
-    const {results} = await db('SELECT data,version FROM projects ORDER BY id DESC').all();
+    const {results} = await db(`SELECT data,version FROM projects
+      ORDER BY json_extract(data,'$.pinOrder') ASC NULLS LAST, id DESC`).all();
     return json(results.map(unpack));
   }
   const match = path.match(/^\/(projects|covers)\/([a-z0-9-]{1,80})$/);
@@ -144,6 +146,18 @@ async function route(request,env) {
   }
   const input = await body(request);
   requireThat(create || input.version===prior.version,conflict,409);
+  if (!create && 'pinned' in input) {
+    requireThat(auth.kind==='session','Закреплять проекты можно только в панели',403);
+    requireThat(typeof input.pinned==='boolean' && Object.keys(input).length===2,'Проверьте параметры закрепления');
+    if (Boolean(unpack(prior).pinOrder)===input.pinned) return json(unpack(prior));
+    const update = input.pinned
+      ? `json_set(data,'$.pinOrder',(SELECT coalesce(max(json_extract(data,'$.pinOrder')),0)+1 FROM projects))`
+      : `json_remove(data,'$.pinOrder')`;
+    const row = await db(`UPDATE projects SET data=${update}, version=? WHERE slug=? AND version=? RETURNING data,version`,
+      crypto.randomUUID(),slug,prior.version).first();
+    requireThat(row,conflict,409);
+    return json(unpack(row));
+  }
   const prev = create ? {} : unpack(prior);
   const p = project(input,prev);
   const version = crypto.randomUUID();

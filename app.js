@@ -156,12 +156,12 @@
   window.addEventListener('pointercancel', finishDrag);
 
   function cover(project) {
-    const preset = project.cover === '@neon' || project.cover === '@grove';
-    if (preset && !['nexus', 'draevix', 'nebula'].includes(project.slug)) return pixelCover(project.cover);
+    const src = projectCover(project.slug, project.cover);
+    if (src.startsWith('@')) return pixelCover(src);
     const img = element('img');
     img.alt = '';
     img.draggable = false;
-    img.src = preset ? `assets/cover-${project.slug}.png` : project.cover;
+    img.src = src;
     return img;
   }
 
@@ -170,6 +170,7 @@
       const card = gallery.children[i];
       card.querySelector('strong').textContent = field(project, 'title');
       card.querySelector('.caption').textContent = field(project, 'caption');
+      if (project.pinOrder) card.querySelector('.pin-star').setAttribute('aria-label', text('Закреплено автором', 'Pinned by the author'));
     });
     measure();
   }
@@ -183,6 +184,11 @@
       const card = element('button', 'card');
       const art = element('span', 'art');
       art.append(cover(project));
+      if (project.pinOrder) {
+        const star = element('span', 'pin-star');
+        star.setAttribute('role', 'img');
+        art.append(star);
+      }
       const meta = element('span', 'meta');
       meta.append(element('strong'), icon('out'), element('span', 'caption'));
       card.append(art, meta);

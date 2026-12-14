@@ -23,7 +23,14 @@ button:active { transform:translateY(1px) }
 .columns > div { min-width:0 }
 .columns > div:last-child label:first-child { margin-top:0 }
 #list { margin:24px 0 }
-.entry { display:flex; align-items:center; gap:clamp(12px,2vw,22px); width:100%; padding:16px 0; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; overflow-wrap:anywhere }
+.project-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:12px; border-bottom:1px solid var(--line) }
+.pin-toggle { display:grid; place-items:center; padding:0; background:none; border-color:transparent; cursor:pointer }
+.pin-toggle::before { content:'' }
+.pin-toggle[aria-pressed=false]::before { filter:grayscale(1); opacity:.65 }
+.pin-toggle:hover::before { transform:scale(1.1) }
+.pin-toggle:disabled { opacity:.5; cursor:wait }
+.pin-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.entry { display:flex; align-items:center; gap:clamp(12px,2vw,22px); width:100%; padding:16px 0; text-align:left; border:0; border-radius:0; background:none; overflow-wrap:anywhere }
 .entry:hover, a:hover, summary:hover { color:var(--violet) }
 .entry:after { content:'›'; margin-left:auto; font-size:26px; color:var(--violet) }
 .entry small { display:block; margin-top:4px }
