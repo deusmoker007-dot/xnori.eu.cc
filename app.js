@@ -259,7 +259,8 @@
       const href = asset?.direct_asset_url || asset?.url;
       if (!URL.canParse(href) || new URL(href).protocol !== 'https:') continue;
       const name = releaseAssetName(asset);
-      if (!name || !releaseAssetAllowed(name)) continue;
+      const fileName = decodeURIComponent(new URL(href).pathname.split('/').pop() || '');
+      if (!name || !releaseAssetAllowed(name) && !releaseAssetAllowed(fileName)) continue;
       const link = element('a', 'release-asset', name);
       link.href = href;
       link.setAttribute('aria-label', `${text('Скачать', 'Download')} ${name} (${release.tag_name})`);
