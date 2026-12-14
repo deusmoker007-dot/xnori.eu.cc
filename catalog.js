@@ -1,7 +1,8 @@
 const catalogApi = location.origin === 'http://127.0.0.1:8472' ? 'http://127.0.0.1:8473' : 'https://xnori-catalog.pages.dev';
 function projectCover(slug, cover) {
-  if (slug === 'slimerush') return 'assets/cover-slimerush.png';
-  if (['@neon','@grove'].includes(cover) && ['nexus','draevix','nebula'].includes(slug)) return `assets/cover-${slug}.png`;
+  if (slug === 'nori' && cover === 'https://xnori-catalog.pages.dev/covers/nori?v=150520ae-f908-40e9-b664-7f4a77143268') return 'assets/cover-nori.png';
+  if (slug === 'slimerush' && cover === 'assets/slimerush.webp') return 'assets/cover-slimerush.png';
+  if (['@neon','@grove'].includes(cover) && ['nexus','draevix','nebula','nori','slimerush'].includes(slug)) return `assets/cover-${slug}.png`;
   return cover;
 }
 async function catalogRequest(path, options = {}) {

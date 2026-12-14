@@ -177,7 +177,11 @@
 
   function selectCategory(category) {
     filtered = category ? projects.filter(p => p.category === category) : projects;
-    Array.from(filters.children).forEach(button => button.setAttribute('aria-pressed', button.dataset.category === category));
+    for (const button of filters.children) {
+      const key = button.dataset.category;
+      button.hidden = !!key && !projects.some(project => project.category === key);
+      button.setAttribute('aria-pressed', key === category);
+    }
     $('#count').textContent = String(filtered.length).padStart(2, '0');
     gallery.replaceChildren();
     filtered.forEach((project, i) => {
@@ -438,7 +442,8 @@
     projects = items;
     cityData.write('catalog', JSON.stringify(items));
     $('#random').disabled = !items.length;
-    selectCategory(filters.querySelector('[aria-pressed=true]')?.dataset.category || '');
+    const selected = filters.querySelector('[aria-pressed=true]')?.dataset.category;
+    selectCategory(items.some(project => project.category === selected) ? selected : '');
     if (location.hash.startsWith('#project/')) syncLocation();
   }).catch(error => console.warn('Using saved catalog', error));
   $('#random').onclick = () => {
