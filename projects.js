@@ -1,12 +1,6 @@
 // Замените данные на свои. Порядок в массиве задаёт порядок в галерее.
 const profile = {
   email: 'hello@vitalik.example',
-  status: 'Открыт к предложениям',
-  intro: 'Разрабатываю сайты, приложения и игры.\nЗдесь собрал свои любимые проекты.',
-  en: {
-    status: 'Open to work',
-    intro: 'I build websites, apps and games.\nHere are some of my favorite projects.',
-  },
 };
 
 const categoryNames = { 'Веб': 'Web', 'Игры': 'Games', 'Приложения': 'Apps' };

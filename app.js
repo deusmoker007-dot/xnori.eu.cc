@@ -34,8 +34,6 @@
   $('footer [data-domain]').textContent = domain;
   bind(() => {
     document.title = pageTitle();
-    $('[data-status]').textContent = field(profile, 'status');
-    $('#intro-text').textContent = field(profile, 'intro');
   });
   $('#year').textContent = new Date().getFullYear();
 
@@ -215,7 +213,8 @@
   const close = $('#close-panel');
   function showPanel(kicker, title, description, tags = []) {
     art.replaceChildren();
-    $('.kicker').textContent = kicker;
+    $('.kicker').hidden = !kicker;
+    $('.kicker').textContent = kicker || '';
     $('#dialog-title').textContent = title;
     $('.description').textContent = description;
     $('.panel-text .tags').replaceChildren(...tags.map(text => element('span', '', text)));
@@ -306,7 +305,7 @@
     }
   }
   function contact() {
-    showPanel(field(profile, 'status'), text('Связаться', 'Get in touch'), profile.email);
+    showPanel('', text('Связаться', 'Get in touch'), profile.email);
     addAction(text('Написать письмо', 'Send email'), `mailto:${profile.email}`, 'out');
     addAction(text('Скопировать', 'Copy email'), () => copyText(profile.email, text('Адрес скопирован', 'Email address copied')), 'copy');
   }
