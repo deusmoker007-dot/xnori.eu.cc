@@ -341,10 +341,8 @@
     }
     if (typeof fn === 'string') {
       control.href = fn;
-      if (!fn.startsWith('mailto:')) {
-        control.target = '_blank';
-        control.rel = 'noopener noreferrer';
-      }
+      control.target = '_blank';
+      control.rel = 'noopener noreferrer';
     } else control.onclick = fn;
     control.append(icon(symbol));
     actions.append(control);
@@ -419,9 +417,10 @@
     }
   }
   function contact() {
-    showPanel('', text('Связаться', 'Get in touch'), profile.email);
-    addAction(text('Написать письмо', 'Send email'), `mailto:${profile.email}`, 'out');
-    addAction(text('Скопировать', 'Copy email'), () => copyText(profile.email, text('Адрес скопирован', 'Email address copied')), 'copy');
+    const url = `https://t.me/${profile.telegram}`;
+    showPanel('', text('Связаться', 'Get in touch'), `@${profile.telegram}`);
+    addAction(text('Написать в Telegram', 'Message on Telegram'), url, 'out');
+    addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(url, text('Ссылка скопирована', 'Link copied')), 'copy');
   }
   document.querySelectorAll('[data-panel="contact"]').forEach(button => { button.onclick = contact; });
   let lastRandom;

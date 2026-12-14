@@ -1,6 +1,6 @@
 // Замените данные на свои. Порядок в массиве задаёт порядок в галерее.
 const profile = {
-  email: 'hello@vitalik.example',
+  telegram: 'fplk2',
 };
 
 const categoryNames = { 'Веб': 'Web', 'Игры': 'Games', 'Приложения': 'Apps' };
