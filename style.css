@@ -316,7 +316,7 @@ dialog.closing { pointer-events: none; }
   nav > * { text-align: left; padding: 11px 14px; }
   nav.open .menu-extra { display: flex !important; padding: 10px 14px; border-top: 1px solid var(--line); }
   nav.open .menu-extra .gitlab { width: 40px; }
-  nav.open .menu-extra .reach { min-height: 42px; }
+  nav.open .menu-extra .reach { width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; }
   nav [aria-current] { background: #251f3e; border-radius: 8px; }
   nav [aria-current]::after { display: none; }
 }
@@ -357,8 +357,8 @@ dialog.closing { pointer-events: none; }
 @media (max-width: 550px) {
   .actions { gap: 5px; }
   .actions .reach { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 8px; }
-  .actions .reach span, .actions .reach .icon { display: none; }
-  .actions .reach .envelope { display: block; width: 18px; height: 18px; stroke-width: 1.8; }
+  .menu-extra .reach span { display: none; }
+  .menu-extra .reach .icon { display: block; width: 18px; height: 18px; stroke-width: 1.8; }
 }
 @media (max-width: 410px) {
   .wrap { width: calc(100% - 32px); }
