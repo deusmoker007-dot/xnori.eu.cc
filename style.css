@@ -357,8 +357,8 @@ dialog.closing { pointer-events: none; }
 @media (max-width: 550px) {
   .actions { gap: 5px; }
   .actions .reach { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 8px; }
-  .reach span, .reach .icon { display: none; }
-  .reach .envelope { display: block; width: 18px; height: 18px; stroke-width: 1.8; }
+  .actions .reach span, .actions .reach .icon { display: none; }
+  .actions .reach .envelope { display: block; width: 18px; height: 18px; stroke-width: 1.8; }
 }
 @media (max-width: 410px) {
   .wrap { width: calc(100% - 32px); }
