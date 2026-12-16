@@ -6,14 +6,17 @@
   const sign = document.querySelector('#billboard');
   const buttons = [...document.querySelectorAll('[data-sky]')];
   const saved = cityData.read('weather');
-  let weather = buttons.find(b => b.dataset.sky === saved)?.dataset.sky || 'sunset';
+  const availableWeather = buttons.map(button => button.dataset.sky);
+  let weather = availableWeather.includes(saved) ? saved : 'snow';
+  const buffer = document.createElement('canvas').getContext('2d', { alpha: false });
+  let outgoing = [], started = 0;
   const screen = sky.getContext('2d', { alpha: false });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 740px)');
   const round = Math.round;
   let w, h, top, total, scale, compact, seed, c, layers, catX, roof, stars, lights;
   let visible = false, frame, lastFrame = 0, petTime = -Infinity, petCount = 0;
-  let pointer = 0, shift = 0, drops;
+  let pointer = 0, shift = 0;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -122,11 +125,19 @@
       box(x, y, 1, 1, color + pick(['77', 'aa', 'ff', '55']));
       if (random() < .09 && y > 0) stars.push({ x, y, phase: random() * 7, color });
     }
+  }
+
+  function horizon() {
+    const mx = X(compact ? .57 : .755), my = Y(compact ? .30 : .263);
+    const r = Y(compact ? .094 : .104);
+    const warm = weather === 'sunset';
     for (let i = 0; i < 55; i++) {
       const x = int(0, w), y = int(Y(.4), Y(.69));
       box(x, y, int(6, 60), int(1, 2), pick(warm ? ['#fda7c844', '#a369c955', '#ffb6c533'] : ['#70a3ef33', '#617abe40']));
     }
+    if (weather === 'rain') c.globalAlpha = .18;
     moon(mx, my, r);
+    c.globalAlpha = 1;
     if (weather === 'rain') box(-10, 0, w + 20, h, '#16224888');
     const high = warm ? ['#aa64ba', '#8751af', '#62429b', '#533a90'] : ['#6561a9', '#464482', '#2c366f', '#232960'];
     const dusk = warm ? ['#f594af', '#ce6daf', '#b460b5', '#a556ab'] : ['#8784c3', '#7265b0', '#4a519a', '#444388'];
@@ -169,7 +180,16 @@
     box(x, y, 1, 1, '#ff577d');
   }
 
+  let details;
   function tower(x, y, bw, type, color, litSide, neon) {
+    // Nearer buildings hide animated details just as they cover the painted facade.
+    details = details.filter(d => {
+      if (d.x + d.width <= x || d.x >= x + bw || d.y + d.height < y - 5) return true;
+      if (d.type !== 'sign') return false;
+      d.height = y - 6 - d.y;
+      return d.height > 4;
+    });
+    if (type !== 2) details.push({ type: 'roof', x: x + 4, y: y - 5, width: Math.floor(bw / 3), height: 1, neon });
     const height = h - y, outer = round(bw * .32), edge = x < X(.7) ? x + bw - outer : x;
     box(x, y, bw, height, color);
     box(edge, y, outer, height, litSide);
@@ -202,8 +222,17 @@
       const active = random() < .31;
       for (let xx = x + 2; xx < x + bw - ww; xx += ww + 2) {
         if (random() < .3) continue;
-        const tint = pick([neon, '#ff9e89', '#daa3ff', '#9483ef']);
-        box(xx, yy, ww, wh, random() < (active ? .62 : .14) ? tint : '#9a79db32');
+        const tint = pick(weather === 'sunset' ? [neon, '#ffac85', '#ffda9f', '#ec959d'] : [neon, '#ff9e89', '#daa3ff', '#9483ef']);
+        const lit = (active ? .62 : .14) + (weather === 'sunset' ? 0 : .12);
+        const on = random() < lit;
+        box(xx, yy, ww, wh, on ? tint : '#9a79db32');
+        // Keep animation choices independent of the seeded city generator.
+        const behindSign = type === 4 && xx + ww >= x + bw - 5;
+        const behindStrip = (type === 3 || type === 2) && (xx <= x + 6 || xx + ww >= x + bw - 6);
+        const wide = ww === 3 && wh === 2 && on;
+        if (yy < roof && xx > X(compact ? .04 : .44) && seed % (wide ? 3 : 23) === 0 && !behindSign && !behindStrip) {
+          details.push({ type: 'window', x: xx, y: yy, width: ww, height: wh, tint, on, phase: seed % 61000 });
+        }
       }
     }
     if (type === 3 || type === 2) {
@@ -211,7 +240,7 @@
       const len = round(height * .32);
       box(strip, y + 2, 2, len, neon);
       box(strip + 3, y + 2, 1, len - 3, neon + '99');
-      for (let dy = 2; dy < len; dy += 6) haze(strip, y + dy, 8, neon + '47');
+      for (let dy = 2; dy < len; dy += 6) haze(strip, y + dy, 8, neon + (weather === 'night' ? '80' : '47'));
     }
     if (type === 4) {
       const sign = x + bw - 5;
@@ -222,7 +251,8 @@
         box(sign + int(2, 4), yy + 2, 3, 1, '#ffdfd1');
         box(sign + int(3, 5), yy - 1, 1, 5, '#ffefdd');
       }
-      haze(sign + 4, y + 15, 15, neon + '55');
+      haze(sign + 4, y + 15, 15, neon + (weather === 'night' ? '88' : '55'));
+      details.push({ type: 'sign', x: sign + 1, y: y + 6, width: 7, height: 28 });
     }
   }
 
@@ -338,44 +368,151 @@
     }
   }
 
+  const stretchDelay = () => 60000 + Math.random() * 40000;
+  let stretchAt = performance.now() + stretchDelay(), weatherSince = performance.now();
+  let sleeping = false;
+  let lastPose = 0, curl = 0, bow = 0, frost = 0;
+  function ease(value) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  }
+  document.addEventListener('city-idle', event => {
+    sleeping = event.detail;
+    if (!sleeping) {
+      stretchAt = performance.now() + (curl > .65 ? -450 : stretchDelay());
+      weatherSince = performance.now();
+    }
+  });
+
+  function sleepMarks(now, x, y) {
+    for (let i = 0; i < 3; i++) {
+      const t = ((now + i * 1000) % 3000) / 3000;
+      const zx = x + round(t * 12 + Math.sin(t * 7) * 2), zy = y - 12 - round(t * 17);
+      const size = t > .6 ? 5 : 3;
+      c.globalAlpha = ease((curl - .8) * 5) * Math.min(1, t * 6, (1 - t) * 5);
+      box(zx, zy, size, 1, '#f5dcff');
+      line(zx + size - 1, zy, zx, zy + size - 1, '#f5dcff');
+      box(zx, zy + size - 1, size, 1, '#f5dcff');
+    }
+    c.globalAlpha = 1;
+  }
+
   function sittingCat(now, age) {
-    const x = catX, y = roof, ink = '#0c0b1c';
-    const swish = reduced.matches ? 0 : Math.sin(now / 520) * (age < 1200 ? 4 : 2);
-    // Tail curls over the front edge of the roof.
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21;
-      box(x + 6 + i - Math.max(0, i - 16) * 1.25, y - 3 + 10 * t * t + swish * t, 4, 3, ink);
+    const x = catX, y = roof, ink = arcadeProfile.fur;
+    const free = !reduced.matches && !pet.disabled && age > 1500;
+    const dt = Math.max(0, Math.min(80, now - lastPose));
+    lastPose = now;
+    const follow = (value, target, lag) => target + (value - target) * Math.exp(-dt / lag);
+    if (reduced.matches || pet.disabled) curl = bow = frost = 0;
+    curl = Math.max(0, Math.min(1, curl + (free && sleeping ? dt / 1550 : -dt / 920)));
+    const snow = weather === 'snow';
+    const cycle = 40000;
+    const elapsed = free && !sleeping && (snow || weather === 'rain') ? Math.max(0, now - weatherSince) % cycle : 0;
+    const shake = elapsed - cycle + 1100;
+    if (now > stretchAt + 2800 || (shake > -650 && stretchAt < now + 1100 && stretchAt > now - 2100)) stretchAt = now + stretchDelay();
+    const phase = now - stretchAt;
+    const reach = ease(phase / 950) * ease((2700 - phase) / 1050);
+    bow = follow(bow, free && !sleeping ? reach : 0, 140);
+    const tuck = ease(curl), lift = bow * (1 - tuck), bend = tuck + lift;
+    const nod = ease((shake + 340) / 280) * ease((110 - shake) / 170);
+    const tremor = delay => {
+      const t = Math.max(0, shake - delay);
+      return Math.sin(t / 39) * ease((740 - t) / 690);
+    };
+    const pleased = reduced.matches ? 0 : ease(age / 210) * ease((1100 - age) / 590);
+    const breath = Math.sin(now / 680) * (.55 + .4 * tuck);
+    const hipX = x + round(2 + 4 * bend), hipY = y - round(6 + 6 * lift);
+    const chestX = x + round(-6 * bend + tremor(70));
+    const chestY = y - round(15 - 9 * bend + breath - nod);
+    const hx = x + round(-1 - 8 * bend + tremor(0) * 3);
+    const hy = y - round(23 - 16 * bend + 2 * lift + (pleased * 2 + breath) * (1 - bend) - nod * 3);
+    // Haunches stay planted while the shoulders sink and the paws slide forward.
+    oval(hipX, y - 4, 8, 4, ink);
+    oval(hipX, hipY, 8, 6, ink);
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      oval(round(hipX + (chestX - hipX) * t), round(hipY + (chestY - hipY) * t - 2 * Math.sin(Math.PI * t)), 7, 6, ink);
     }
-    oval(x + 1, y - 5, 10, 5, ink);
-    oval(x, y - 10, 8, 10, ink);
-    box(x - 6, y - 21, 12, 13, ink);
-    const lift = age < 550 ? 1 : 0;
-    const hy = y - 26 - lift;
-    oval(x - 1, hy + 3, 9, 7, ink);
-    for (let j = 0; j < 8; j++) {
-      box(x - 9, hy - 7 + j, j + 1, 1, ink);
-      box(x + 6 - j, hy - 7 + j, j + 1, 1, ink);
+    for (const side of [-1, 1]) {
+      const paw = x - round(4 + 4 * bend + (11 + side * 2) * lift);
+      line(chestX - 2, chestY, paw, y - 3, ink, 3);
+      box(paw - 2, y - 2, 6, 2, ink);
+      if (lift > .35) box(paw - 2, y - 2, 2, 1, '#925777');
     }
-    box(x - 9, hy - 7, 1, 7, '#a267ae');
-    box(x + 6, hy - 7, 1, 7, '#f496a0');
-    box(x + 8, hy + 2, 1, 4, '#ec8ea5');
-    box(x + 7, y - 15, 1, 4, '#b96c98');
-    box(x + 8, y - 11, 1, 4, '#774879');
-    box(x - 7, hy + 9, 13, 1, '#913862');
-    box(x + 3, hy + 9, 4, 1, '#ef546c');
+    box(hipX + 7, hipY - 2, 1, 4, '#744677');
+    const collarX = chestX + round(6 * bend);
+    line(collarX - round(5 * (1 - bend)), chestY - round(7 * bend), collarX + 5, chestY + round(3 * bend), '#a43d68', 2);
+    box(collarX + 2, chestY - round(2 * bend), 3, 1, '#ff797c');
+    const wave = Math.sin(now / 1250) * (1.5 + pleased * 4);
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32, u = 1 - t;
+      const tx = hipX + 4 + (42 - 21 * tuck) * u * u * t + 3 * u * t * t * (23 - 19 * tuck) + t ** 3 * (16 - 35 * tuck - 6 * lift);
+      const ty = hipY + 1 + 3 * u * u * t * (2 - lift * 4) + 3 * u * t * t * (7 - 23 * lift - 3 * tuck) + t ** 3 * (11 + wave * (1 - tuck) - 9 * tuck - 25 * lift);
+      box(tx - 2, ty - 1, 4, 3, tuck > .55 && t > .4 ? '#211832' : ink);
+      if (i > 26) box(tx - 1, ty - 1, 2, 1, '#543462');
+    }
+    const blink = now % 9800 > 9640;
+    oval(hx, hy, 9, 7, ink);
+    for (const side of [-1, 1]) {
+      const flick = ease(1 - Math.abs((now + side * 160) % 24000 - 17000) / 190);
+      const ear = hx + side * 8;
+      const tip = hy - 11 + round(3 * bend + 2 * flick + side * (tremor(50) * 2 - bend));
+      for (let j = 0; j <= hy - 3 - tip; j++) {
+        const span = Math.min(7, j + 1);
+        box(ear - (side > 0 ? span - 1 : 0), tip + j, span, 1, ink);
+      }
+      box(ear, tip, 1, 5, side > 0 ? '#ffacac' : '#ae72b2');
+      box(ear - side, tip + 2, 1, 3, '#713960');
+      box(hx + side * 9, hy - 1, 1, 3, side > 0 ? '#de87a7' : '#664577');
+    }
+    if (bend > .38) {
+      const eye = hx - round(8 - 2 * bend);
+      const ey = hy + 1;
+      if (blink || tuck > .67) {
+        box(eye - 1, ey, 3, 1, '#e1a396');
+        box(eye - 2, ey - 1, 1, 1, '#e1a396');
+      } else {
+        box(eye - 1, ey - 1, 3, 3, '#ffcc77');
+        box(eye - 1, ey - 1, 1, 2, ink);
+        box(eye + 1, ey - 1, 1, 1, '#fff5ce');
+      }
+      box(hx - 9, ey + 2, 2, 1, '#e489a0');
+      if (bend > .75) box(hx - 12, ey + 4, 3, 1, '#956584');
+    }
+    const buildup = snow && shake < 0 ? ease((elapsed - 1100) / (cycle - 2700)) : 0;
+    frost = follow(frost, buildup, shake >= 0 ? 45 : 360);
+    for (let j = -6; j <= 6; j++) {
+      const depth = round(frost * (3.6 - Math.abs(j) * .32 + .5 * Math.cos(j * 2)));
+      if (!depth) continue;
+      const base = hy - 6 + round(j * j / 13);
+      box(hx + j, base - depth, 1, depth, '#eaf7ff');
+      box(hx + j, base, 1, 1, '#a0b8ef');
+    }
+    if (shake >= 0) {
+      for (let i = 0; i < 17; i++) {
+        const t = (shake - (i % 4) * 95) / (550 + i % 5 * 60);
+        if (t < 0 || t >= 1) continue;
+        const dx = (i % 2 ? 1 : -1) * (3 + t * (10 + i * 13 % 19));
+        const dy = t * (30 * t - (12 + i * 7 % 23));
+        c.globalAlpha = .9 * ease((1 - t) * 2);
+        box(x + dx, y - 28 + dy, snow && i % 3 === 0 ? 2 : 1, snow || t < .4 ? 1 : 2, snow ? '#effaff' : '#96cdff');
+      }
+      c.globalAlpha = 1;
+    }
+    if (curl > .8) sleepMarks(now, hx, hy);
     if (age < 1500) {
       const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
       const float = reduced.matches ? 0 : age / 85;
       c.globalAlpha = Math.min(1, (1500 - age) / 400);
       heart.forEach((row, j) => [...row].forEach((bit, i) => {
-        if (bit === '1') box(x - 4 + i, hy - 18 + j - float, 1, 1, '#ff769f');
+        if (bit === '1') box(hx - 3 + i, hy - 20 + j - float, 1, 1, '#ff769f');
       }));
       c.globalAlpha = 1;
     }
   }
 
   function runningCat(progress, returning) {
-    const ink = '#0c0b1c';
+    const ink = arcadeProfile.fur;
     const stride = progress * Math.PI * 2 * (returning ? 7 : 5);
     const reach = Math.sin(stride) * (returning ? 4 : 8);
     const jump = !returning && progress < .28 ? 11 * Math.sin(Math.PI * progress / .28) : 0;
@@ -433,9 +570,9 @@
     }
   }
 
-  function precipitation(time) {
-    const snow = weather === 'snow';
-    for (const drop of drops) {
+  function precipitation(time, drops, snow, intensity) {
+    for (let i = 0; i < drops.length * intensity; i++) {
+      const drop = drops[i];
       const y = (drop.y + time * drop.speed) % (h + 10) - 8;
       const x = drop.x + (snow ? Math.sin(time / 670 + drop.phase) * 6 : -y * .28);
       if (snow) box(x, y, drop.size, drop.size, drop.color);
@@ -456,7 +593,36 @@
     box(-10, Y(.935), w + 20, Y(.07), gradient(Y(.935), Y(.065), [[0, '#0d0d1900'], [1, '#0d0d19']]));
   }
 
-  function glints(now) {
+  const nextMeteor = () => 40000 + Math.random() * 50000;
+  const nextFlight = () => 90000 + Math.random() * 90000;
+  let meteorAt = nextMeteor(), flightAt = nextFlight();
+  const visitorAt = Math.random() < .01 ? 18000 + Math.random() * 16000 : Infinity;
+
+  function aircraft(now) {
+    const flight = (now - flightAt) / 22000;
+    if (flight >= 0 && flight <= 1) {
+      const x = round(w + 10 - (w + 20) * flight), y = Y(.095 + flight * .12);
+      box(x - 5, y, 11, 1, '#d8cced');
+      box(x - 4, y - 1, 8, 1, '#847baa');
+      line(x, y, x + 3, y + 3, '#b4afd7');
+      line(x + 4, y - 1, x + 6, y - 3, '#9482bd');
+      box(x - 5, y, 1, 1, '#fff6be');
+      if ((now - flightAt) % 1600 < 210) {
+        haze(x + 6, y - 3, 4, '#ff638590');
+        box(x + 6, y - 3, 1, 1, '#ff8796');
+      }
+    }
+    const t = (now - visitorAt) / 6500;
+    if (t < 0 || t > 1) return;
+    const x = round(w * (1.06 - .4 * ease(t * 3) - .75 * ease((t - .68) / .32)));
+    const y = Y(.14 + Math.sin(t * 15) * .016);
+    haze(x, y, 11, '#7dfff64a');
+    oval(x, y - 2, 4, 3, '#b5faff');
+    oval(x, y, 9, 2, '#7756bb');
+    for (let i = -6; i <= 6; i += 3) box(x + i, y, 2, 1, '#adfff0');
+  }
+
+  function glints(now, stars) {
     for (const { x, y, phase, color } of stars) {
       const a = Math.sin(now / 850 + phase);
       if (a < -.2) continue;
@@ -465,8 +631,8 @@
       box(x, y - 1, 1, 3, color);
     }
     c.globalAlpha = 1;
-    const t = ((now + 900) % 8900) / 1650;
-    if (t > 1) return;
+    const t = (now - meteorAt) / 1650;
+    if (t < 0 || t > 1) return;
     const x = X(compact ? .55 : .69) - t * Y(.4), y = Y(.066 + t * .22);
     for (let j = 0; j < 25; j++) {
       c.globalAlpha = Math.sin(t * Math.PI) * (1 - j / 25);
@@ -475,30 +641,110 @@
     c.globalAlpha = 1;
   }
 
-  function paint(now) {
-    const time = reduced.matches ? 0 : now;
-    const oldShift = round(shift * .6);
-    shift += (pointer - shift) * .16;
-    if (round(shift * .6) !== oldShift) sign.style.translate = `${round(shift * .6) * scale}px 0`;
-    c = screen;
+  function cityLife(items, kind, time, cityX, snowSince) {
+    const snow = reduced.matches ? 1 : ease((time - snowSince) / 30000);
+    for (const { type, x, y, width, height, phase, tint, on, neon } of items) {
+      const px = x + cityX;
+      if (type === 'window') {
+        const t = (time + phase) % 61000;
+        const changed = t < 16500;
+        if (changed) {
+          c.globalAlpha = ease(Math.min(t, 16500 - t) / 450);
+          box(px, y, width, height, on ? '#372957' : tint);
+          c.globalAlpha = 1;
+        }
+        if (width >= 3 && height === 2 && t > 21000 && t < 22800 && on) {
+          box(px + Math.floor((t - 21000) / 600), y, 1, 2, '#322648');
+        }
+      } else if (type === 'sign') {
+        const t = (time + x * 137) % 73000;
+        if (t < 170 || (t > 320 && t < 1120)) {
+          box(px, y, width, height, '#261740ca');
+        }
+      } else if (kind === 'snow') {
+        const span = round(width * snow);
+        if (span) box(px, y - 1, span, 1, '#c6dcff');
+        if (snow > .72) box(px + 1, y - 2, Math.max(1, span - 3), 1, '#effaff');
+      } else if (kind === 'rain') {
+        box(px, y, width, 1, '#83bfff88');
+        box(px + 1, y + 1, Math.floor(width / 2), 1, neon + '66');
+        const t = (time + x * 319) % 8700;
+        if (t < 300) {
+          const rise = round(2 * Math.sin(t / 300 * Math.PI));
+          for (const side of [-1, 1]) box(px + width / 2 + side * t / 110, y - rise, 1, 1, '#b4e6ffba');
+        }
+      }
+    }
+  }
+
+  function drawWeather({ space, horizon, far, city, front, stars, lights, drops, kind, details, snowSince }, time, cityX, frontX, intensity) {
+    const skyX = round(shift * 2.5 / scale);
     c.setTransform(1, 0, 0, 1, 0, top);
-    c.drawImage(layers.space, -10, -top);
-    if (weather !== 'rain') glints(time);
-    c.drawImage(layers.far, -10 + round(shift * .32), -top);
-    if (weather === 'rain') box(0, 0, w, h, '#3d597442');
-    c.drawImage(layers.city, -10 + round(shift * .6), -top);
+    c.translate(skyX, 0);
+    c.drawImage(space, -10, -top);
+    if (kind !== 'rain') glints(time, stars);
+    aircraft(time);
+    c.translate(-skyX, 0);
+    c.drawImage(horizon, -10 + round(shift * 5 / scale), -top);
+    c.drawImage(far, -10 + round(shift * 8 / scale), -top);
+    if (kind === 'rain') box(0, 0, w, h, '#3d597442');
+    c.drawImage(city, -10 + cityX, -top);
+    cityLife(details, kind, time, cityX, snowSince);
     for (const { x, y, phase } of lights) {
       if (Math.sin(time / 480 + phase) > .48) {
-        const px = x + round(shift * .6);
+        const px = x + cityX;
         haze(px, y, 4, '#fa416b77');
         box(px, y, 1, 1, '#ffadb8');
       }
     }
-    if (drops.length) precipitation(time);
-    c.drawImage(layers.front, -10 + round(shift), -top);
-    c.translate(round(shift), 0);
+    if (drops.length) precipitation(time, drops, kind === 'snow', intensity);
+    c.drawImage(front, -10 + frontX, -top);
+  }
+
+  function mix(now) {
+    const t = Math.min(1, Math.max(0, (now - started) / 2500));
+    if (t === 1 || reduced.matches) outgoing = [];
+    if (!outgoing.length) return [{ scene: layers, weight: 1 }];
+    const progress = t * t * (3 - 2 * t);
+    const result = outgoing.map(({ scene, weight }) => ({ scene, weight: weight * (1 - progress) }));
+    const target = result.find(item => item.scene === layers);
+    if (target) target.weight += progress;
+    else if (progress) result.push({ scene: layers, weight: progress });
+    return result;
+  }
+
+  function paint(now) {
+    const time = reduced.matches ? 0 : now;
+    if (time > meteorAt + 1650) meteorAt += nextMeteor();
+    if (time > flightAt + 22000) flightAt += nextFlight();
+    if (meteorAt < time - 1650) meteorAt = time + nextMeteor();
+    if (flightAt < time - 22000) flightAt = time + nextFlight();
+    const oldShift = round(shift * 12 / scale);
+    shift += (pointer - shift) * .22;
+    const cityX = round(shift * 12 / scale);
+    if (cityX !== oldShift) sign.style.translate = `${cityX * scale}px 0`;
+    const frontX = round(shift * 6 / scale);
+    let sum = 0;
+    for (const { scene, weight } of mix(now)) {
+      c = sum ? buffer : screen;
+      drawWeather(scene, time, cityX, frontX, Math.sqrt(weight));
+      sum += weight;
+      if (c === buffer) {
+        // Normalize over the layers already drawn, including interrupted transitions.
+        screen.globalAlpha = weight / sum;
+        screen.drawImage(buffer.canvas, 0, -top);
+        screen.globalAlpha = 1;
+      }
+    }
+    c = screen;
+    const offset = `${frontX * scale}px`;
+    if (pet.style.translate !== offset) {
+      pet.style.translate = offset;
+      chase.style.marginLeft = offset;
+    }
+    c.translate(frontX, 0);
     cat(time, now - petTime);
-    c.translate(-round(shift), 0);
+    c.translate(-frontX, 0);
     c.drawImage(layers.fade, -10, -top);
   }
 
@@ -519,6 +765,7 @@
   function setup() {
     const { clientWidth: width, clientHeight: height } = sky;
     compact = mobile.matches;
+    if (compact) pointer = shift = 0;
     scale = compact ? Math.max(1.45, Math.min(2, width / 240)) : Math.max(1.95, height / 224);
     w = sky.width = round(width / scale);
     total = sky.height = round(height / scale);
@@ -526,24 +773,13 @@
     top = total - h;
     roof = Y(.912);
     catX = X(compact ? .57 : .71);
-    seed = 814;
-    stars = [];
-    lights = [];
-    layers = { space: layer(space), far: layer(distant), city: layer(city), front: layer(foreground), fade: layer(shade) };
-    drops = [];
-    if (weather === 'night') {
-      for (let i = 0; i < w / 3; i++) stars.push({ x: int(0, w), y: int(0, Y(.51)), phase: random() * 7, color: '#aeccff' });
-    } else if (weather === 'rain' || weather === 'snow') {
-      const snow = weather === 'snow';
-      for (let i = 0; i < w * (snow ? .43 : .78); i++) {
-        const size = random() < .15 ? 2 : 1;
-        drops.push({ x: int(0, w + (snow ? 0 : h * .28)), y: int(0, h), phase: random() * 6, size,
-          speed: (snow ? .01 : .15) * (size + random()), color: snow ? pick(['#f0f8ffbf', '#cceaff80']) : '#b5d9ff55' });
-      }
-    }
+    buffer.canvas.width = w;
+    buffer.canvas.height = total;
+    outgoing = [];
+    layers = buildWeather();
     Object.assign(sign.style, {
       left: `${(X(compact ? .19 : .566) + 1) * scale}px`, top: `${(top + Y(.398) + 7) * scale}px`,
-      width: `${round(scale * 21)}px`, translate: `${round(shift * .6) * scale}px 0`,
+      width: `${round(scale * 21)}px`, translate: `${round(shift * 12 / scale) * scale}px 0`,
     });
     chase.style.left = `${catX * scale}px`;
     chase.style.top = `${(top + roof - 14) * scale}px`;
@@ -555,20 +791,54 @@
     resume();
   }
 
+  function buildWeather() {
+    seed = 814;
+    details = [];
+    stars = [];
+    lights = [];
+    const drops = [];
+    const scene = { kind: weather, stars, lights, drops, space: layer(space), horizon: layer(horizon), far: layer(distant), city: layer(city), front: layer(foreground), fade: layer(shade) };
+    if (weather === 'night') {
+      for (let i = 0; i < w / 3; i++) stars.push({ x: int(0, w), y: int(0, Y(.51)), phase: random() * 7, color: '#aeccff' });
+    } else if (weather === 'rain' || weather === 'snow') {
+      const snow = weather === 'snow';
+      for (let i = 0; i < w * (snow ? .43 : .78); i++) {
+        const size = random() < .15 ? 2 : 1;
+        drops.push({ x: int(0, w + (snow ? 0 : h * .28)), y: int(0, h), phase: random() * 6, size,
+          speed: (snow ? .01 : .15) * (size + random()), color: snow ? pick(['#f0f8ffbf', '#cceaff80']) : '#b5d9ff55' });
+      }
+    }
+    scene.details = details;
+    scene.snowSince = snowSince;
+    return scene;
+  }
+
+  let snowSince = 0;
   function setWeather(next) {
+    weatherSince = performance.now();
+    if (next === 'snow') snowSince = weatherSince;
     weather = next;
+    cityData.write('weather', weather);
     buttons.forEach(button => button.setAttribute('aria-pressed', button.dataset.sky === weather));
   }
   setWeather(weather);
+  window.addEventListener('nori-outfit', resume);
   buttons.forEach(button => button.addEventListener('click', () => {
     if (button.dataset.sky === weather) return;
     setWeather(button.dataset.sky);
-    cityData.write('weather', weather);
-    setup();
+    if (!layers) return;
+    const now = performance.now();
+    outgoing = reduced.matches ? [] : mix(now);
+    layers = outgoing.find(item => item.scene.kind === weather)?.scene || buildWeather();
+    started = now;
+    paint(now);
+    resume();
   }));
 
   pet.addEventListener('click', () => {
     const now = performance.now();
+    weatherSince = now;
+    stretchAt = now + stretchDelay();
     petCount = now - petTime < 1000 ? petCount + 1 : 1;
     petTime = now;
     if (petCount === 5) {
@@ -579,7 +849,7 @@
   });
   const scene = sky.parentElement;
   scene.addEventListener('pointermove', event => {
-    if (!compact && !reduced.matches && event.pointerType === 'mouse') pointer = (event.clientX / scene.clientWidth - .5) * -10;
+    if (!compact && !reduced.matches && event.pointerType === 'mouse') pointer = 1 - 2 * event.clientX / scene.clientWidth;
   });
   scene.addEventListener('pointerleave', () => { pointer = 0; });
   new ResizeObserver(setup).observe(sky);

@@ -37,5 +37,9 @@ const locale = (() => {
       if (ru !== null) bind(() => node.setAttribute(attr, text(ru, node.dataset.enLabel)));
     }
   });
+  document.querySelectorAll('[data-en-placeholder]').forEach(node => {
+    const ru = node.getAttribute('placeholder');
+    bind(() => node.setAttribute('placeholder', text(ru, node.dataset.enPlaceholder)));
+  });
   return { text, field, bind };
 })();

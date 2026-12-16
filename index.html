@@ -14,13 +14,17 @@
   <script defer src="projects.js"></script>
   <script defer src="pixels.js"></script>
   <script defer src="language.js"></script>
+  <script defer src="arcade-profile.js"></script>
   <script defer src="landscape.js"></script>
   <script defer src="covers.js"></script>
+  <script defer src="mini-games.js"></script>
   <script defer src="arcade.js"></script>
   <script defer src="studio.js"></script>
   <script defer src="room.js"></script>
   <script defer src="catalog.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="effects.js"></script>
+  <script defer src="nickname.js"></script>
 </head>
 <body id="home">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,6 +33,7 @@
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 2-2a4.6 4.6 0 1 1 6.5 6.5l-2 2M7 10.5l-2 2a4.6 4.6 0 0 0 6.5 6.5l2-2"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -47,7 +52,6 @@
     <symbol id="eraser" viewBox="0 0 24 24"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3Zm4-4 9 8M9 21h12"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
     <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></symbol>
-    <symbol id="dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-13 12 12)"/><path stroke-width="2.8" d="M7.8 9.2h.01m4.2 2.8h.01m4.2 2.8h.01"/></symbol>
     <symbol id="folder" viewBox="0 0 21 17"><g stroke="none" shape-rendering="crispEdges"><path fill="#8256de" d="M0 2h1V1h8v1h2v1h7v1h1v12H0z"/><path fill="#c6acff" d="M0 1h1V0h8v1h2v1h7v1h1v2h-2V4H9V3H2v9H0z"/><path fill="#e0d5ff" d="M4 5h13v6H4z"/><path fill="#b799ff" d="M3 8h1V7h17v3h-1v4h-1v3H0v-2h1v-3h1v-2h1z"/><path fill="#d6c2ff" d="M4 7h17v1H4z"/></g></symbol>
   </svg>
   <header>
@@ -60,14 +64,25 @@
         <a href="#studio" data-en="Workshop">Мастерская</a>
       </nav>
       <div class="actions">
-        <button class="sound" aria-pressed="false" aria-label="Музыка" data-en-label="Music"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <a class="gitlab" href="https://gitlab.com/quserult" target="_blank" rel="noopener" aria-label="GitLab @quserult" title="GitLab @quserult">
+          <svg width="24" height="24" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M2 1h1v2h1v2h4V3h1V1h1v2h1v3h1v2h-2v1H9v1H7v1H5v-1H3V9H2V8H0V6h1V3h1z"/>
+            <path fill="#241337" opacity=".42" d="M1 5h3v1H2v1H0V6h1zm7 0h3v1h1v1h-2V6H8zM4 5h4v3H7v3H5V8H4z"/>
+          </svg>
+        </a>
+        <div class="music-control">
+          <button class="sound" aria-pressed="false" aria-label="Включить музыку" title="Включить музыку" data-en-label="Music"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <label class="music-volume"><span class="visually-hidden" data-en="Music volume">Громкость музыки</span><input class="volume" type="range" min="0" max="1" step="0.01" value="0.07" aria-label="Громкость музыки" data-en-label="Music volume"></label>
+        </div>
+        <button class="effects" aria-pressed="false" aria-label="Звуки печати и дождя" title="Звуки печати и дождя" data-en-label="Typing and rain sounds">
+          <span aria-hidden="true">✧</span>
+        </button>
         <div class="language" role="group" aria-label="Язык сайта" data-en-label="Language">
           <button lang="ru" aria-label="Русский" title="Русский" aria-pressed="true">RU</button>
           <button lang="en" aria-label="English" title="English" aria-pressed="false">ENG</button>
         </div>
         <button class="reach" data-panel="contact" aria-label="Связаться" data-en-label="Contact">
-          <span data-en="Contact">Связаться</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg>
-          <svg class="icon envelope" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+          <span data-en="Contact">Связаться</span><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
         </button>
         <button class="hamburger square" aria-label="Меню" data-en-label="Menu" aria-expanded="false" aria-controls="navigation"><svg class="icon"><use href="#menu"/></svg></button>
       </div>
@@ -83,7 +98,13 @@
         <h1 id="hello"><span data-name></span><i aria-hidden="true"></i></h1>
         <div class="choices">
           <a class="button primary" href="#projects"><span data-en="My projects">Мои проекты</span> <svg class="icon"><use href="#down"/></svg></a>
-          <button class="button secondary" id="random"><svg class="icon"><use href="#dice"/></svg><span data-en="Random project">Случайный проект</span></button>
+          <button class="button secondary" id="random" aria-label="Случайный проект" data-en-label="Random project">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="#9471d8" d="M4 4h16v2h2v14h-2v2H4v-2H2V6h2z"/>
+              <path fill="#dfd1ff" d="M4 2h16v2h2v14h-2v2H4v-2H2V4h2z"/>
+              <path class="pips" fill="#271c41" d="M6 5h3v3H6zM15 5h3v3h-3zM10 9h4v4h-4zM6 14h3v3H6zM15 14h3v3h-3z"/>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="weather" role="group" aria-label="Атмосфера города" data-en-label="City atmosphere">
@@ -114,6 +135,7 @@
         <h2 id="arcade-title"><svg class="chapter-icon" aria-hidden="true"><use href="#pad"/></svg><span data-en="Arcade">Аркада</span></h2>
         <p class="best"><svg class="icon" aria-hidden="true"><use href="#cup"/></svg><span data-en="Best">Рекорд</span> <strong id="record">0</strong></p>
       </div>
+      <div class="game-tabs" role="group" aria-label="Игры" data-en-label="Games"></div>
       <div class="game" data-state="ready">
         <canvas id="run" width="480" height="156" aria-label="Кот бежит по крышам" data-en-label="A cat running across rooftops" tabindex="-1"></canvas>
         <div id="hud" hidden>
@@ -134,8 +156,30 @@
             <button class="button start"><svg class="icon"><use href="#play"/></svg><span data-en="Play">Играть</span></button>
             <button class="button secondary" id="restart" data-en="Restart" hidden>Заново</button>
           </div>
+          <form id="score-form" hidden>
+            <label for="score-nickname" data-en="Name for the leaderboard">Ник для таблицы рекордов</label>
+            <div class="score-submit">
+              <input id="score-nickname" name="nickname" maxlength="20" minlength="2" autocomplete="nickname" required placeholder="например, Nori" data-en-placeholder="e.g. Nori">
+              <button class="button primary" type="submit" data-en="Save record">Сохранить рекорд</button>
+            </div>
+            <p id="score-status" role="status"></p>
+          </form>
         </div>
+        <div id="earned" role="status" hidden></div>
       </div>
+      <div class="game-options">
+        <button aria-expanded="false" aria-controls="prizes"><svg class="icon"><use href="#cup"/></svg><span data-en="Achievements">Достижения</span> <span id="prize-count"></span></button>
+        <button aria-expanded="false" aria-controls="skins" data-en="Outfits">Облики</button>
+        <button aria-expanded="false" aria-controls="leaderboard" data-en="Leaderboard">Рекорды</button>
+        <button id="game-sound" aria-pressed="false"><span data-en="Game sounds">Звуки игры</span><i></i></button>
+      </div>
+      <div id="prizes" hidden></div>
+      <div id="skins" hidden></div>
+      <section id="leaderboard" hidden aria-label="Таблица рекордов">
+        <h3 id="leaderboard-title">Нори на крыше</h3>
+        <ol id="leaderboard-list"></ol>
+        <p id="leaderboard-status" role="status"></p>
+      </section>
     </section>
     <section id="studio" class="wrap chapter" aria-labelledby="studio-title">
       <h2 id="studio-title"><svg class="chapter-icon" aria-hidden="true"><use href="#pencil"/></svg><span data-en="Workshop">Мастерская</span></h2>
@@ -178,16 +222,20 @@
   </main>
   <footer class="wrap">
     <span>© <span id="year"></span> <span data-domain></span></span>
-    <button data-panel="contact"><span data-en="Contact">Связаться</span> <svg class="icon"><use href="#out"/></svg></button>
+      <button data-panel="contact"><span data-en="Contact">Связаться</span> <svg class="icon"><use href="#mail"/></svg></button>
     <a href="#home"><span data-en="Back to top">Наверх</span> <svg class="icon reverse"><use href="#down"/></svg></a>
   </footer>
   <dialog aria-labelledby="dialog-title">
     <div class="dialog-body">
       <button id="close-panel" class="square" aria-label="Закрыть" data-en-label="Close" autofocus><svg class="icon"><use href="#close"/></svg></button>
       <div class="panel-art"></div>
-      <div class="panel-text">
-        <p class="kicker"></p>
-        <h2 id="dialog-title"></h2>
+        <div class="panel-text">
+          <div class="project-nav" hidden>
+            <button class="square" id="project-prev" aria-label="Предыдущий проект" data-en-label="Previous project"><svg class="icon reverse"><use href="#arrow"/></svg></button>
+            <button class="square" id="project-next" aria-label="Следующий проект" data-en-label="Next project"><svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
+          <p class="kicker"></p>
+          <h2 id="dialog-title" aria-live="polite"></h2>
         <p class="description"></p>
         <div class="tags"></div>
         <section class="release-box" hidden aria-labelledby="release-title">

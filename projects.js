@@ -1,4 +1,8 @@
 const profile = { telegram: 'fplk2' };
+const projectExtras = {
+  slimerush: { screenshots: ['assets/slimerush.webp'] },
+  draevix: { stage: ['Альфа-тестирование', 'Alpha testing'] },
+};
 const categoryNames = { 'Веб': 'Web', 'Игры': 'Games', 'Приложения': 'Apps' };
 
 let projects = [

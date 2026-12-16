@@ -79,7 +79,7 @@ function project(input, prev = {}) {
   requireThat(Array.isArray(stack) && stack.length <= 20,'Допустимо до 20 технологий');
   result.stack = stack.map(s=>string(s,48,true));
   result.cover = p.cover ?? '@neon';
-  requireThat(result.cover===prev.cover || ['@neon','@grove','assets/form.svg','assets/focus.svg','assets/luna.svg','assets/waveform.svg'].includes(result.cover),'Выберите обложку или загрузите изображение');
+  requireThat(result.cover===prev.cover || ['@neon','@grove'].includes(result.cover),'Выберите обложку или загрузите изображение');
   return result;
 }
 function imageData(value) {
@@ -106,13 +106,53 @@ async function route(request,env) {
       ORDER BY json_extract(data,'$.pinOrder') ASC NULLS LAST, id DESC`).all();
     return json(results.map(unpack));
   }
+  if (path==='/scores' && method==='GET') {
+    const game = url.searchParams.get('game');
+    requireThat(['run','stars','clouds'].includes(game), 'Неизвестный режим игры');
+    const {results} = await db('SELECT nickname,score,created_at FROM scores WHERE game=? ORDER BY score DESC,created_at ASC,id ASC LIMIT 10',game).all();
+    return json({entries:results});
+  }
+  if (path==='/scores' && method==='POST') {
+    const input = await body(request);
+    requireThat(Object.keys(input).every(key=>['game','nickname','score'].includes(key)), 'Неизвестное поле');
+    const game = input.game;
+    requireThat(['run','stars','clouds'].includes(game), 'Неизвестный режим игры');
+    requireThat(Number.isSafeInteger(input.score) && input.score >= 0 && input.score <= 10000000, 'Недопустимый результат');
+    const nickname = string(input.nickname,20,true).normalize('NFC');
+    requireThat(/^[\p{L}\p{N}_ -]{2,20}$/u.test(nickname), 'Ник: от 2 до 20 букв, цифр, пробелов, дефисов или подчёркиваний');
+    const ip = request.headers.get('CF-Connecting-IP') || 'local';
+    const ipHash = await digest(ip);
+    const windowStart = Math.floor(now / 900) * 900;
+    const attempts = await db(`INSERT INTO score_limits VALUES(?,?,1)
+      ON CONFLICT(ip_hash) DO UPDATE SET total=CASE WHEN window_start=excluded.window_start THEN total+1 ELSE 1 END,
+      window_start=excluded.window_start RETURNING total`,ipHash,windowStart).first();
+    requireThat(attempts.total <= 8, 'Слишком много попыток. Попробуйте позже.',429);
+    await db('DELETE FROM score_limits WHERE window_start<?',windowStart-900).run();
+    const duplicate = await db('SELECT id FROM scores WHERE game=? AND nickname=? AND score=? ORDER BY created_at ASC,id ASC LIMIT 1',game,nickname,input.score).first();
+    if (duplicate) {
+      const rank = await db(`SELECT COUNT(*)+1 AS rank FROM scores WHERE game=? AND
+        (score>? OR (score=? AND (created_at<(SELECT created_at FROM scores WHERE id=?) OR
+        (created_at=(SELECT created_at FROM scores WHERE id=?) AND id<?))))`,game,input.score,input.score,duplicate.id,duplicate.id,duplicate.id).first();
+      return json({ok:true,rank:rank.rank,duplicate:true});
+    }
+    const current = await db('SELECT score FROM scores WHERE game=? ORDER BY score DESC,created_at ASC,id ASC LIMIT 10',game).all();
+    const lowest = current.results.at(-1)?.score;
+    requireThat(current.results.length < 10 || input.score > lowest, 'Результат пока не попал в десятку лучших.',409);
+    const inserted = await db('INSERT INTO scores(game,nickname,score,created_at) VALUES(?,?,?,?) RETURNING id',game,nickname,input.score,now).first();
+    await db(`DELETE FROM scores WHERE game=? AND id NOT IN
+      (SELECT id FROM scores WHERE game=? ORDER BY score DESC,created_at ASC,id ASC LIMIT 10)`,game,game).run();
+    const rank = await db(`SELECT COUNT(*)+1 AS rank FROM scores WHERE game=? AND
+      (score>? OR (score=? AND (created_at<? OR (created_at=? AND id<?))))`,game,input.score,input.score,now,now,inserted.id).first();
+    return json({ok:true,rank:rank.rank},201);
+  }
   const match = path.match(/^\/(projects|covers)\/([a-z0-9-]{1,80})$/);
   const slug = match?.[2];
   if (method==='GET' && match) {
     if (match[1]==='covers') {
       const file = await db('SELECT image,mime FROM projects WHERE slug=?',slug).first();
       requireThat(file?.image,'Нет обложки',404);
-      return new Response(file.image,{headers:{'Content-Type':file.mime,'Cache-Control':'public, max-age=3600'}});
+      const bytes = Array.isArray(file.image) ? Uint8Array.from(file.image) : file.image;
+      return new Response(bytes,{headers:{'Content-Type':file.mime,'Cache-Control':'public, max-age=3600'}});
     }
     const row = await db('SELECT data,version FROM projects WHERE slug=?',slug).first();
     requireThat(row,'Проект не найден',404);

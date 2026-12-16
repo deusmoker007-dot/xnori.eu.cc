@@ -2,7 +2,8 @@
   const $ = selector => document.querySelector(selector);
   const { text, bind } = locale;
   const game = $('.game'), canvas = $('#run');
-  const { c, box, line, oval, glow, sprite } = pixelSurface(canvas);
+  const { c, box, line, oval, glow, sprite, gradient } = pixelSurface(canvas);
+  const { progress, play: tone } = arcadeProfile;
   const start = $('.start'), restart = $('#restart'), points = $('#points');
   const record = $('#record'), lives = $('#lives');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,9 +11,77 @@
   const round = Math.round, floor = 131;
   const ink = '#100e25';
   const stunDuration = .78;
-  let best = Number(cityData.read('best'));
-  if (!Number.isSafeInteger(best) || best < 0) best = 0;
-  record.textContent = best;
+  const games = {
+    run: ['Нори на крыше', 'Nori on the Roof', 'Прыгай по крышам и собирай звёзды. Нажми пробел или коснись экрана дважды для двойного прыжка.', 'Jump across rooftops and collect stars. Press space or tap twice to double jump.'],
+    stars: ['Звёздный дождь', 'Star Shower', 'Лови звёзды и уворачивайся от метеоритов. Двигайся стрелками или веди пальцем по крыше.', 'Catch stars and dodge meteors. Use the arrow keys or drag across the roof.'],
+    clouds: ['Выше облаков', 'Above the Clouds', 'Нори прыгает сам. Направляй его влево и вправо стрелками или касанием.', 'Nori jumps on his own. Steer left and right with the arrow keys or a touch.']
+  };
+  const tabs = $('.game-tabs');
+  const scoreForm = $('#score-form'), scoreName = $('#score-nickname'), scoreStatus = $('#score-status');
+  const boardToggle = $('[aria-controls="leaderboard"]'), board = $('#leaderboard');
+  const boardList = $('#leaderboard-list'), boardStatus = $('#leaderboard-status');
+  let boardRequest = 0;
+  async function loadLeaderboard() {
+    const request = ++boardRequest, selectedMode = mode;
+    boardStatus.textContent = text('Загружаем рекорды…', 'Loading records…');
+    boardList.replaceChildren();
+    try {
+      const response = await fetch(`${catalogApi}/scores?game=${encodeURIComponent(selectedMode)}`, { signal: AbortSignal.timeout(10000) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Не удалось загрузить таблицу');
+      if (request !== boardRequest || selectedMode !== mode) return;
+      for (const entry of result.entries) {
+        const row = document.createElement('li');
+        const name = document.createElement('span'), value = document.createElement('strong');
+        name.textContent = entry.nickname;
+        value.textContent = entry.score.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'ru-RU');
+        row.append(name, value);
+        boardList.append(row);
+      }
+      boardStatus.textContent = result.entries.length ? '' : text('Здесь пока пусто — сыграй и поставь первый рекорд!', 'No records yet — play and set the first one!');
+    } catch {
+      if (request === boardRequest) boardStatus.textContent = text('Не удалось загрузить таблицу рекордов.', 'Could not load the leaderboard.');
+    }
+  }
+  let mode = 'run', best, mini, preview, idle = 0;
+  const bestKey = () => mode === 'run' ? 'best' : 'best-' + mode;
+  function selection() {
+    const [ru, en, desc, info] = games[mode];
+    canvas.setAttribute('aria-label', text(ru, en) + '. ' + text(desc, info));
+    for (const button of tabs.children) {
+      const [r, e] = games[button.dataset.mode];
+      button.textContent = text(r, e);
+      button.setAttribute('aria-pressed', button.dataset.mode === mode);
+    }
+    $('#leaderboard-title').textContent = text(ru, en);
+    if (game.dataset.state !== 'ready') return;
+    $('#run-title').textContent = text(ru, en);
+    $('#run-caption').textContent = text(desc, info);
+    start.querySelector('span').textContent = text('Играть', 'Play');
+    best = Number(cityData.read(bestKey()));
+    if (!Number.isSafeInteger(best) || best < 0) best = 0;
+    record.textContent = best;
+    if (boardToggle.getAttribute('aria-expanded') === 'true') loadLeaderboard();
+  }
+  for (const key of Object.keys(games)) {
+    const button = document.createElement('button');
+    button.dataset.mode = key;
+      button.onclick = () => {
+        if (key === mode) return;
+        stop();
+        mode = key;
+        game.dataset.state = 'ready';
+        restart.hidden = true;
+        scoreForm.hidden = true;
+        scoreStatus.textContent = '';
+        run = mini = null;
+      selection();
+      resize();
+      scheduleGrooming();
+    };
+    tabs.append(button);
+  }
+  bind(selection);
   const hearts = lives.querySelectorAll('svg');
   let w, sky, towers, playerX, mobile, run, frame, last;
 
@@ -98,8 +167,27 @@
     glow(x, y, 13, '#ffb34088');
     sprite(x - 5, y - 5, star, { a: '#ff9235', y: '#ffe568', w: '#fffce0' });
   }
-  function obstacle(x, height) {
+  function obstacle(x, height, type) {
     const y = floor - height;
+    if (type === 'gap') {
+      box(x - 9, floor, 34, 25, '#332658');
+      for (const edge of [x - 11, x + 25]) box(edge, floor, 2, 25, '#f1879d');
+      return;
+    }
+    if (type === 'antenna') {
+      box(x, floor - 6, 16, 6, ink); box(x + 7, y, 2, height, ink);
+      for (let i = 4; i < height - 5; i += 6) box(x, y + i, 16, 2, '#c892c7');
+      box(x + 6, y, 4, 3, '#ff606f'); return;
+    }
+    if (type === 'pipe') {
+      box(x + 2, y, 12, height, '#381f50'); box(x + 4, y, 3, height, '#9a6197');
+      box(x, y, 16, 4, '#ef929c'); return;
+    }
+    if (type === 'crate') {
+      box(x, y, 16, height, '#6f354c');
+      line(x, y, x + 14, floor - 2, '#ffae79', 2); line(x + 14, y, x, floor - 2, '#ffae79', 2);
+      box(x, y, 16, 2, '#ffd592'); return;
+    }
     box(x - 2, y, 20, height, ink);
     box(x, y + 2, 16, height - 2, '#964573');
     box(x, y + 4, 16, height - 5, '#52294f');
@@ -109,6 +197,7 @@
   }
 
   function cat(x, y, stride, leap, size = 1, dizzy = false) {
+    const ink = arcadeProfile.fur;
     c.save();
     c.translate(round(x), round(y));
     c.scale(size, size);
@@ -146,7 +235,7 @@
     if (dizzy) {
       line(9, head - 2, 12, head + 1, '#ffe099');
       line(12, head - 2, 9, head + 1, '#ffe099');
-    } else box(10, head - 2, 2, 3, '#ffdf7d');
+    } else box(10, head - 2, 2, 3, ink === '#fff3ea' ? '#282047' : '#ffdf7d');
     box(15, head, 2, 2, ink);
     c.restore();
     line(3, head + 4, 10, head + 6, '#fa4569', 2);
@@ -184,6 +273,7 @@
 
   let groomingTimer, visible = false;
   function drawGrooming() {
+    const ink = arcadeProfile.fur;
     const t = reduced.matches ? .48 : (performance.now() - run.finishedAt) / 1000;
     const cycle = t % 2.6;
     const lick = cycle < 1.8 ? Math.max(0, Math.sin((cycle - .26) * Math.PI * 4)) : 0;
@@ -232,22 +322,24 @@
   }
   function scheduleGrooming() {
     clearInterval(groomingTimer);
-    if (game.dataset.state !== 'over') return;
-    drawGrooming();
-    if (visible && !document.hidden && !reduced.matches) groomingTimer = setInterval(drawGrooming, 80);
+    if (!['over', 'ready'].includes(game.dataset.state) || !w) return;
+    draw();
+    if (visible && !document.hidden && !reduced.matches) groomingTimer = setInterval(() => { idle += .08; draw(); }, 80);
   }
 
   function draw() {
     if (game.dataset.state === 'over') return drawGrooming();
-    if (game.dataset.state !== 'playing') {
+    if (mode !== 'run') return (mini || preview).draw();
+    if (game.dataset.state === 'ready') {
       scene(0);
       const x = round(w * (mobile ? .66 : .69));
       const y = mobile ? 121 : 103;
       obstacle(x - 2, 15);
       c.save();
       c.translate(x, y);
-      c.rotate(-.12);
-      cat(0, 0, 1.75, true, mobile ? 1 : 2);
+      c.rotate(-.12 + .04 * Math.sin(idle * 2));
+      c.translate(0, Math.sin(idle * 2) * 3);
+      cat(0, 0, 1.75 + Math.sin(idle * 3), idle % 7 < 5, mobile ? 1 : 2);
       c.restore();
       for (let i = 0; i < 3; i++) {
         const sx = x + (mobile ? 22 : 39) + i * (mobile ? 12 : 24);
@@ -259,29 +351,43 @@
     for (const item of run.items) {
       const x = playerX + item.at - run.distance;
       if (x > w + 20) continue;
-      if (item.star) sparkle(x, floor - item.height);
-      else obstacle(x - 8, item.height);
+      const y = floor - item.height;
+      if (!item.star) obstacle(x - 8, item.height, item.type);
+      else sparkle(x, y);
     }
     if (run.stun) drawStun();
     else {
       oval(playerX, floor + 1, 12, 1, '#30123d99');
-      cat(playerX, floor - run.height, run.distance / 6.4, run.height > 0);
+      c.save();
+      c.translate(playerX, round(floor - run.height));
+    cat(0, 0, run.distance / 6.4, run.height > 0);
+      c.restore();
     }
     for (const p of run.sparks) box(p.x, p.y, p.size, p.size, p.color);
   }
 
+  function buildings() {
+    towers = [skyline(false), skyline(true)];
+  }
+  function createMini(state) {
+    return miniGame(mode, state, w, { box, oval, line, cat, sparkle, glow, scene, gradient, health });
+  }
   function resize() {
-    w = canvas.width = Math.max(138, round(canvas.clientWidth * 156 / canvas.clientHeight));
-    mobile = shortMenu.matches;
+    if (!canvas.clientHeight) return;
+    if (!mini || game.dataset.state === 'over') w = canvas.width = Math.max(138, round(canvas.clientWidth * 156 / canvas.clientHeight));
+    mobile = shortMenu.matches || canvas.clientWidth < 540;
     playerX = Math.max(33, Math.min(90, round(w * .21)));
     sky = backdrop();
-    towers = [skyline(false), skyline(true)];
+    buildings();
+    if (mode !== 'run' && !mini) preview = createMini({});
     draw();
   }
+  window.addEventListener('nori-outfit', () => { if (w) draw(); });
   function spawn() {
     while (run.next < run.distance + w + 50) {
       const at = run.next, high = run.next > 600 && Math.random() < .32;
-      run.items.push({ at, height: high ? 24 : 16 });
+      const type = ['vent', 'crate', 'antenna', 'pipe'][Math.floor(Math.random() * 4)];
+      run.items.push({ at, type, height: high ? 24 : 16 });
       for (let i = -1; i <= 1; i++) {
         run.items.push({ at: at + i * 21, height: (high ? 75 : 50) - i * i * 9, star: true });
       }
@@ -296,15 +402,22 @@
   }
   function jump() {
     if (game.dataset.state !== 'playing' || run.stun || run.jumps >= 2) return;
+    launch();
+  }
+  function launch() {
     run.v = 248;
     run.jumps++;
-    burst(playerX, floor - run.height - 1, run.jumps === 2 ? '#83ffe2' : '#dcc1ff');
+    if (run.jumps === 2) progress('double');
+    tone('jump');
+    burst(playerX, floor - run.height - 1, '#dcc1ff');
   }
   function score() {
-    const value = Math.floor(run.distance / 10) + run.stars * 20;
+    const value = mode === 'run' ? Math.floor(run.distance / 10) + run.stars * 20 : run.bonus;
     if (value !== run.score) {
       run.score = value;
       points.textContent = value;
+      if (!run.hurt && value >= 1000 && !run.clean) { progress('clean', value); run.clean = true; }
+      if (value >= 10000 && !run.marathon) { progress('score', value); run.marathon = true; }
     }
   }
   function health() {
@@ -312,6 +425,8 @@
     hearts.forEach((heart, i) => heart.classList.toggle('lost', i >= run.lives));
   }
   function update(dt) {
+    run.age += dt;
+    if (mini) { mini.update(dt); score(); return; }
     const stunned = run.stun > 0;
     const recoverySpeed = run.stun > stunDuration - .06 ? 0 : 60;
     const speed = stunned ? recoverySpeed : Math.min(174, 106 + run.distance / 73);
@@ -322,16 +437,21 @@
     if (!run.height) run.v = run.jumps = 0;
     spawn();
     run.items = run.items.filter(item => {
-      const dx = item.at - run.distance;
+      let dx = item.at - run.distance;
       if (dx < -playerX - 20) return false;
       if (stunned || run.stun) return true;
       if (item.star) {
         if (Math.abs(dx) < 14 && Math.abs(run.height + 11 - item.height) < 15) {
           run.stars++;
+          progress('stars');
+          tone('star');
           burst(playerX + dx, floor - item.height, '#ffe581');
           return false;
         }
-      } else if (Math.abs(dx) < 16 && run.height < item.height - 2) {
+      } else if (!item.hit && Math.abs(dx) < 16 && run.height < item.height - 2) {
+        item.hit = true;
+        run.hurt = true;
+        tone('hit');
         run.stun = stunDuration;
         run.v = reduced.matches ? 0 : 112;
         run.lives--;
@@ -364,10 +484,21 @@
   }
   function play(reset) {
     if (game.dataset.state === 'playing') return;
+    arcadeProfile.wake();
     clearInterval(groomingTimer);
     if (reset) {
-      run = { distance: 0, height: 0, v: 0, jumps: 0, stun: 0, score: -1, stars: 0, lives: hearts.length, next: 201, items: [], sparks: [] };
-      spawn();
+      if (!w || game.dataset.state === 'over') resize();
+      run = { distance: 0, height: 0, v: 0, jumps: 0, stun: 0, score: -1, stars: 0, lives: hearts.length, next: 201, items: [], sparks: [], age: 0, bonus: 0 };
+      scoreForm.hidden = true;
+      scoreStatus.textContent = '';
+      scoreName.value = '';
+      scoreName.disabled = false;
+      scoreForm.querySelector('button[type=submit]').disabled = false;
+      delete scoreForm.dataset.saved;
+      mini = mode === 'run' ? null : createMini(run);
+      if (!mini) spawn();
+      progress('plays');
+      if (new Date().getHours() < 6) progress('night', 1);
       health();
       score();
     }
@@ -381,7 +512,7 @@
   function updateMenu() {
     const over = game.dataset.state === 'over';
     $('#run-title').textContent = run.newBest ? text('Новый рекорд!', 'New high score!')
-      : over ? text('Забег окончен', 'Run over') : text('Пауза', 'Paused');
+      : over ? text('Игра окончена', 'Game over') : text('Пауза', 'Paused');
     $('#run-caption').textContent = text(
       `Очки — ${run.score} · Звёзды — ${run.stars} · Рекорд — ${best}`,
       `Score ${run.score} · Stars ${run.stars} · Best ${best}`
@@ -396,16 +527,23 @@
   function stop(over = false) {
     if (game.dataset.state !== 'playing') return;
     cancelAnimationFrame(frame);
+    for (const key of ['left', 'right', 'up', 'down']) mini?.key(key, false);
+    progress('score', run.score);
+    if (!run.hurt) progress('clean', run.score);
+    arcadeProfile.render();
     run.newBest = over && run.score > best;
     if (run.newBest) {
       best = run.score;
       record.textContent = best;
-      cityData.write('best', best);
+      cityData.write(bestKey(), best);
+      tone('best');
     }
     game.dataset.state = over ? 'over' : 'paused';
     $('#hud').hidden = true;
     updateMenu();
     restart.hidden = over;
+    scoreForm.hidden = !over;
+    scoreStatus.textContent = '';
     if (over) {
       run.finishedAt = performance.now();
       scheduleGrooming();
@@ -414,20 +552,65 @@
   }
   start.onclick = () => play(game.dataset.state !== 'paused');
   restart.onclick = () => play(true);
+  boardToggle.addEventListener('click', () => {
+    if (boardToggle.getAttribute('aria-expanded') === 'true') loadLeaderboard();
+  });
+  scoreForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const nickname = scoreName.value.trim().normalize('NFC');
+    const submittedMode = mode, submittedScore = run?.score;
+    const submit = scoreForm.querySelector('button[type=submit]');
+    submit.disabled = true;
+    scoreStatus.textContent = text('Сохраняем…', 'Saving…');
+    let saved = false;
+    try {
+      const response = await fetch(`${catalogApi}/scores`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({game:submittedMode,nickname,score:submittedScore}),
+        signal: AbortSignal.timeout(10000)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Object.assign(new Error(result.error || 'Не удалось сохранить'), {status:response.status});
+      scoreStatus.textContent = text(`Рекорд сохранён! Место в таблице: ${result.rank}.`, `Record saved! Leaderboard place: ${result.rank}.`);
+      scoreName.disabled = true;
+      saved = true;
+      scoreForm.dataset.saved = 'true';
+      if (boardToggle.getAttribute('aria-expanded') === 'true') loadLeaderboard();
+    } catch (error) {
+      scoreStatus.textContent = error.status === 409
+        ? text('Результат пока не попал в десятку лучших.', 'This score did not make the top ten yet.')
+        : error.status === 429
+          ? text('Слишком много попыток. Попробуй позже.', 'Too many attempts. Try again later.')
+          : error.message && error.status
+            ? error.message
+            : text('Не удалось связаться с таблицей рекордов.', 'Could not reach the leaderboard.');
+    } finally {
+      submit.disabled = saved;
+    }
+  });
   $('#pause').onclick = () => stop();
   canvas.onpointerdown = e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || game.dataset.state !== 'playing') return;
     canvas.focus({ preventScroll: true });
-    jump();
+    if (!mini) return jump();
+    canvas.setPointerCapture(e.pointerId);
+    mini.pointer(e.offsetX * w / canvas.clientWidth, e.offsetY * 156 / canvas.clientHeight);
   };
+  canvas.onpointermove = e => {
+    if (game.dataset.state === 'playing' && e.buttons) mini?.drag?.(e.offsetX * w / canvas.clientWidth);
+  };
+  const keys = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'action' };
+  game.addEventListener('keyup', e => { if (keys[e.code]) mini?.key(keys[e.code], false); });
   game.addEventListener('keydown', event => {
     if (event.code === 'KeyP' || event.key === 'Escape') {
       if (event.repeat) return;
       if (game.dataset.state === 'playing') stop();
       else if (game.dataset.state === 'paused' && event.code === 'KeyP') play(false);
-    } else if (event.target === canvas && ['Space', 'ArrowUp', 'KeyW'].includes(event.code)) {
+    } else if (event.target === canvas && keys[event.code]) {
       event.preventDefault();
-      if (!event.repeat) jump();
+      if (event.repeat || game.dataset.state !== 'playing') return;
+      if (mini) mini.key(keys[event.code], true);
+      else if (['action', 'up'].includes(keys[event.code])) jump();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -436,7 +619,8 @@
   });
   reduced.addEventListener('change', scheduleGrooming);
   window.addEventListener('blur', () => stop());
-  game.addEventListener('focusout', e => { if (e.relatedTarget && !game.contains(e.relatedTarget)) stop(); });
+  game.addEventListener('focusout', e => { if (e.relatedTarget && !game.contains(e.relatedTarget) && e.relatedTarget !== $('#game-sound')) stop(); });
+  $('#game-sound').addEventListener('click', () => { if (game.dataset.state === 'playing') canvas.focus({ preventScroll: true }); });
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) stop();

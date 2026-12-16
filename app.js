@@ -1,9 +1,24 @@
 (() => {
+  function validCatalog(items) {
+    if (!Array.isArray(items) || !items.length) return false;
+    const slugs = new Set();
+    const filled = value => typeof value === 'string' && value.trim().length > 0;
+    return items.every(p => {
+      if (!p || !filled(p.slug) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug) || slugs.has(p.slug)) return false;
+      slugs.add(p.slug);
+      return Object.hasOwn(categoryNames, p.category) && /^\d{4}$/.test(p.year) &&
+        [p.title, p.caption, p.description, p.cover].every(filled) &&
+        Array.isArray(p.stack) && p.stack.every(filled) &&
+        (p.en == null || (typeof p.en === 'object' && !Array.isArray(p.en) && Object.values(p.en).every(v => typeof v === 'string'))) &&
+        [p.source, p.url].every(url => url == null || url === '' || (filled(url) && URL.canParse(url) && new URL(url).protocol === 'https:'));
+    });
+  }
+
   const $ = selector => document.querySelector(selector);
   if (location.protocol !== 'file:') {
     try {
       const saved = JSON.parse(cityData.read('catalog'));
-      if (Array.isArray(saved)) projects = saved;
+      if (validCatalog(saved)) projects = saved;
     } catch (error) { console.warn('Catalog cache unavailable', error); }
   }
   const { text, field, bind } = locale;
@@ -165,6 +180,65 @@
     return img;
   }
 
+  const revealDuration = 1000;
+  const seenCovers = new Set();
+  let nextReveal = 0;
+  function revealCover(art) {
+    const image = art.firstElementChild;
+    if (reduced.matches || !art.isConnected || seenCovers.has(art.dataset.slug)) return;
+    seenCovers.add(art.dataset.slug);
+    const layer = element('canvas', 'pixel-pass');
+    layer.width = 40;
+    layer.height = 24;
+    const ctx = layer.getContext('2d');
+    if (!ctx) return;
+    layer.setAttribute('aria-hidden', 'true');
+    image.after(layer);
+    const begin = Math.max(performance.now(), nextReveal);
+    nextReveal = begin + revealDuration;
+    function start() {
+      if (!layer.isConnected || (image instanceof Image && !image.naturalWidth)) return layer.remove();
+      ctx.drawImage(image, 0, 0, 40, 24);
+      layer.style.background = 'transparent';
+      const cells = Array.from({ length: 960 }, (_, i) => {
+        const x = i % 40, y = Math.floor(i / 40);
+        return { x, y, at: (x * .65 + y * .35 + Math.random() * 12) / 46 };
+      }).sort((a, b) => a.at - b.at);
+      let next = 0;
+      function paint(now) {
+        if (!layer.isConnected || reduced.matches) return layer.remove();
+        const progress = (now - begin) / revealDuration;
+        while (next < cells.length && cells[next].at <= progress) {
+          const { x, y } = cells[next++];
+          ctx.clearRect(x, y, 1, 1);
+        }
+        if (next < cells.length) requestAnimationFrame(paint);
+        else layer.remove();
+      }
+      setTimeout(() => requestAnimationFrame(paint), Math.max(0, begin - performance.now()));
+    }
+    if (image instanceof Image && !image.complete) {
+      image.addEventListener('load', start, { once: true });
+      image.addEventListener('error', () => layer.remove(), { once: true });
+    } else start();
+  }
+
+  const visibleCovers = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio < .25) continue;
+      visibleCovers.unobserve(entry.target);
+      revealCover(entry.target);
+    }
+  }, { threshold: .25 });
+
+  function moveCover(event) {
+    if (event.pointerType !== 'mouse' || event.buttons || reduced.matches) return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--pan-x', `${8 * ((event.clientX - rect.left) / rect.width - .5)}px`);
+    card.style.setProperty('--pan-y', `${8 * ((event.clientY - rect.top) / rect.height - .5)}px`);
+  }
+
   function updateCards() {
     filtered.forEach((project, i) => {
       const card = gallery.children[i];
@@ -175,7 +249,7 @@
     measure();
   }
 
-  function selectCategory(category) {
+  function selectCategory(category, anchor, previousIndex = 0, switching = false) {
     filtered = category ? projects.filter(p => p.category === category) : projects;
     for (const button of filters.children) {
       const key = button.dataset.category;
@@ -183,10 +257,13 @@
       button.setAttribute('aria-pressed', key === category);
     }
     $('#count').textContent = String(filtered.length).padStart(2, '0');
+    visibleCovers.disconnect();
+    nextReveal = 0;
     gallery.replaceChildren();
     filtered.forEach((project, i) => {
       const card = element('button', 'card');
       const art = element('span', 'art');
+      art.dataset.slug = project.slug;
       art.append(cover(project));
       if (project.pinOrder) {
         const star = element('span', 'pin-star');
@@ -194,20 +271,54 @@
         art.append(star);
       }
       const meta = element('span', 'meta');
-      meta.append(element('strong'), icon('out'), element('span', 'caption'));
+      meta.append(element('strong'), element('span', 'caption'));
       card.append(art, meta);
-      card.onclick = event => { if (!suppressClick || !event.detail) visitProject(project, filtered); };
+      card.onclick = event => { if (!suppressClick || !event.detail) visitProject(project, filtered, card); };
       gallery.append(card);
-      if (!reduced.matches) card.animate([{ opacity: .3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 270, delay: Math.min(i, 2) * 40, easing: 'ease-out' });
+      card.addEventListener('pointermove', moveCover);
+      if (!anchor) visibleCovers.observe(art);
+      if (!switching && !anchor && !reduced.matches) card.animate([{ opacity: .3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 270, delay: Math.min(i, 2) * 40, easing: 'ease-out' });
     });
-    gallery.scrollLeft = 0;
     updateCards();
+    const index = filtered.findIndex(p => p.slug === anchor);
+    gallery.scrollTo({ left: Math.min(lastStart, index < 0 ? previousIndex : index) * cardWidth(), behavior: 'instant' });
+    showPosition();
   }
+  function switchCategory(button) {
+    const current = filters.querySelector('[aria-pressed=true]');
+    if (current === button) return;
+    const category = button.dataset.category;
+    if (reduced.matches) return selectCategory(category);
+
+    const bounds = gallery.getBoundingClientRect();
+    const previous = new Map();
+    filtered.forEach((project, i) => {
+      const rect = gallery.children[i].getBoundingClientRect();
+      if (rect.right > bounds.left && rect.left < bounds.right) previous.set(project.slug, rect);
+    });
+    const direction = button.offsetLeft >= current.offsetLeft ? 1 : -1;
+    selectCategory(category, null, 0, true);
+    const cards = Array.from(gallery.children);
+    const targets = cards.map(card => card.getBoundingClientRect());
+    cards.forEach((card, i) => {
+      const from = previous.get(filtered[i].slug);
+      const to = targets[i];
+      if (to.left >= bounds.right || to.top >= innerHeight) return;
+      const dx = from ? from.left - to.left : direction * 18;
+      const dy = from ? from.top - to.top : 6;
+      if (from && Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      card.animate([
+        { opacity: from ? 1 : 0, transform: `translate(${dx}px, ${dy}px)` },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 300, delay: from ? 0 : 40 + Math.min(i, 3) * 35, fill: 'backwards', easing: 'cubic-bezier(.22,.75,.25,1)' });
+    });
+  }
+
   for (const category of ['', 'Веб', 'Игры', 'Приложения']) {
     const button = element('button');
     bind(() => { button.textContent = category ? categoryName(category) : text('Все', 'All'); });
     button.dataset.category = category;
-    button.onclick = () => selectCategory(category);
+    button.onclick = () => switchCategory(button);
     filters.append(button);
   }
   bind(updateLayoutButton);
@@ -329,14 +440,18 @@
     }
   }
   function showPanel(kicker, title, description, tags = []) {
+    dialog.classList.remove('contact-panel');
     art.replaceChildren();
+    projectNav.hidden = true;
     resetRelease();
     $('.kicker').hidden = !kicker;
     $('.kicker').textContent = kicker || '';
     $('#dialog-title').textContent = title;
     $('.description').textContent = description;
+    $('.description').classList.remove('contact-handle');
     $('.panel-text .tags').replaceChildren(...tags.map(text => element('span', '', text)));
     actions.replaceChildren();
+    actions.classList.remove('contact-actions');
     feedback.textContent = '';
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -359,6 +474,53 @@
   }
   const projectHash = p => '#project/' + encodeURIComponent(p.slug || p.title.trim().toLowerCase().replace(/\s+/g, '-'));
   let currentProject = null;
+  const projectNav = $('.project-nav');
+  let projectList = [];
+  function stepProject(delta) {
+    if (!currentProject || projectNav.hidden || dialog.classList.contains('closing')) return;
+    const index = projectList.indexOf(currentProject);
+    const focus = document.activeElement;
+    visitProject(projectList[(index + delta + projectList.length) % projectList.length], projectList);
+    if (projectNav.contains(focus)) focus.focus({ preventScroll: true });
+    if (!reduced.matches) art.firstElementChild.animate([
+      { opacity: .5, transform: `translateX(${delta * 10}px)` }, { opacity: 1, transform: 'none' }
+    ], { duration: 200, easing: 'ease-out' });
+  }
+  $('#project-prev').onclick = () => stepProject(-1);
+  $('#project-next').onclick = () => stepProject(1);
+  dialog.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || projectNav.hidden) return;
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    stepProject(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+
+  function showArtwork(project) {
+    const { screenshots, stage } = projectExtras[project.slug] || {};
+    if (stage) $('.kicker').append(' ', element('span', 'project-stage', text(...stage)));
+    const main = cover(project);
+    art.append(main);
+    if (!screenshots?.length) return;
+    const strip = element('div', 'panel-shots');
+    const images = [main, ...screenshots.map((src, i) => {
+      const img = element('img', 'screenshot');
+      img.src = src;
+      img.alt = `${field(project, 'title')} — ${text('скриншот', 'screenshot')} ${i + 1}`;
+      return img;
+    })];
+    images.forEach((image, i) => {
+      const button = element('button');
+      button.setAttribute('aria-label', i ? image.alt : text('Обложка', 'Cover'));
+      button.setAttribute('aria-pressed', i === 0);
+      button.append(i ? image.cloneNode() : cover(project));
+      button.onclick = () => {
+        art.firstElementChild.replaceWith(image);
+        for (const item of strip.children) item.setAttribute('aria-pressed', item === button);
+      };
+      strip.append(button);
+    });
+    art.append(strip);
+  }
   const markLocation = () => {
     const active = currentProject ? '#projects' : location.hash || '#home';
     menu.querySelectorAll('a').forEach(a => {
@@ -366,41 +528,88 @@
       else a.removeAttribute('aria-current');
     });
   };
-  function showProject(project, list) {
+  let panelMotion;
+  function animatePanel(card, closing = false) {
+    const rect = card?.getBoundingClientRect();
+    const target = dialog.getBoundingClientRect();
+    const visible = rect && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth && rect.width;
+    const scale = visible ? rect.width / target.width : 1;
+    const crop = visible ? Math.max(0, target.height - rect.height / scale) : 0;
+    const folded = visible ? {
+      transform: `translate(${rect.left - target.left}px, ${rect.top - target.top}px) scale(${scale})`,
+      clipPath: `inset(0 0 ${crop}px round ${16 / scale}px)`, opacity: .85
+    } : { transform: 'translateY(10px) scale(.98)', opacity: 0 };
+    const expanded = { transform: 'none', clipPath: 'inset(0 round 20px)', opacity: 1 };
+    const duration = closing ? 250 : 350;
+    const motion = dialog.animate(closing ? [expanded, folded] : [folded, expanded], {
+      duration, fill: 'both', easing: closing ? 'cubic-bezier(.45,0,.4,1)' : 'cubic-bezier(.2,.75,.2,1)'
+    });
+    const details = $('.panel-text').animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: duration * .6, delay: closing ? 0 : duration * .4,
+      direction: closing ? 'reverse' : 'normal', fill: 'both'
+    });
+    panelMotion = { motion, details };
+    motion.onfinish = () => {
+      motion.cancel();
+      details.cancel();
+      panelMotion = null;
+      if (dialog.classList.contains('closing')) dialog.close();
+    };
+  }
+  function dismissPanel() {
+    if (!dialog.open || dialog.classList.contains('closing')) return;
+    if (!dialog.classList.contains('project-panel') || reduced.matches) return dialog.close();
+    dialog.classList.add('closing');
+    if (panelMotion) {
+      if (!panelMotion.motion.currentTime) return dialog.close();
+      panelMotion.motion.reverse();
+      panelMotion.details.reverse();
+      return;
+    }
+    const card = gallery.children[filtered.findIndex(p => p.slug === currentProject?.slug)];
+    animatePanel(dialog.scrollTop || art.firstElementChild?.classList.contains('screenshot') ? null : card, true);
+  }
+  function showProject(project, list, card) {
+    const opening = !dialog.open;
+    dialog.classList.add('project-panel');
     currentProject = project;
     const title = field(project, 'title');
     document.title = `${title} — ${pageTitle()}`;
     showPanel(`${categoryName(project.category)} · ${project.year}`, title, field(project, 'description'), project.stack);
-    art.append(cover(project));
+    projectList = list;
+    projectNav.hidden = list.length < 2;
+    showArtwork(project);
     loadRelease(project);
     if (project.source) addAction(text('Исходный код', 'Source code'), project.source, 'out', text('Код', 'Code'));
     else if (project.url && project.slug === 'slimerush') addAction(text('Играть в браузере', 'Play in browser'), project.url, 'out', text('Играть', 'Play'));
     else if (project.url) addAction(text('Открыть проект', 'View project'), project.url, 'out', text('Открыть', 'View'));
-    if (list.length > 1) {
-      const following = list[(list.indexOf(project) + 1) % list.length];
-      addAction(text('Следующий проект', 'Next project'), () => visitProject(following, list), 'arrow', text('Далее', 'Next'));
-    }
     const link = canonical + projectHash(project);
     addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(link, text('Ссылка скопирована', 'Link copied')), 'link', text('Ссылка', 'Copy link'));
+    if (opening && !reduced.matches) animatePanel(card);
     markLocation();
   }
-  function visitProject(project, list) {
+  function visitProject(project, list, card) {
     // Keep one history entry per open dialog so Back dismisses the whole gallery tour.
     const method = currentProject ? 'replaceState' : 'pushState';
     history[method](currentProject ? history.state : { fromGallery: true }, '', projectHash(project));
-    showProject(project, list);
+    showProject(project, list, card);
   }
   function syncLocation() {
     const project = projects.find(p => projectHash(p) === location.hash);
     if (project) return showProject(project, projects);
+    dismissPanel();
     currentProject = null;
-    if (dialog.open) dialog.close();
     document.title = pageTitle();
     markLocation();
   }
   window.addEventListener('hashchange', syncLocation);
   dialog.addEventListener('close', () => {
-    if (!currentProject || dialog.open) return;
+    if (dialog.open) return;
+    dialog.classList.remove('project-panel', 'closing');
+    panelMotion?.motion.cancel();
+    panelMotion?.details.cancel();
+    panelMotion = null;
+    if (!currentProject) return;
     currentProject = null;
     document.title = pageTitle();
     if (history.state?.fromGallery) history.back();
@@ -411,8 +620,9 @@
     }
   });
   syncLocation();
-  close.onclick = () => dialog.close();
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  close.onclick = dismissPanel;
+  dialog.addEventListener('cancel', event => { event.preventDefault(); dismissPanel(); });
+  dialog.addEventListener('click', event => { if (event.target === dialog) dismissPanel(); });
 
   async function copyText(text, message) {
     try {
@@ -429,34 +639,155 @@
   }
   function contact() {
     const url = `https://t.me/${profile.telegram}`;
-    showPanel('', text('Связаться', 'Get in touch'), `@${profile.telegram}`);
-    addAction(text('Написать в Telegram', 'Message on Telegram'), url, 'out');
-    addAction(text('Скопировать ссылку', 'Copy link'), () => copyText(url, text('Ссылка скопирована', 'Link copied')), 'copy');
+    const username = `@${profile.telegram}`;
+    showPanel('', 'Telegram', username);
+    dialog.classList.add('contact-panel');
+    actions.classList.add('contact-actions');
+    const handle = $('.description');
+    handle.classList.add('contact-handle');
+    handle.replaceChildren(element('span', '', username));
+    const copyUsername = element('button', 'handle-copy');
+    copyUsername.type = 'button';
+    copyUsername.setAttribute('aria-label', text('Скопировать ник', 'Copy username'));
+    copyUsername.title = text('Скопировать ник', 'Copy username');
+    copyUsername.append(icon('copy'));
+    copyUsername.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(username);
+        feedback.textContent = text('Ник скопирован', 'Username copied');
+      } catch {
+        feedback.textContent = text('Не удалось скопировать — ник можно выделить вручную', 'Could not copy — select the username manually');
+        const range = document.createRange();
+        range.selectNodeContents(handle.firstElementChild);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    };
+    handle.append(copyUsername);
+    addAction(text('Открыть Telegram', 'Open Telegram'), url, 'out');
+    addAction(text('Скопировать ссылку', 'Copy link'), async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        feedback.textContent = text('Ссылка скопирована', 'Link copied');
+      } catch {
+        feedback.textContent = text('Буфер обмена недоступен', 'Clipboard unavailable');
+      }
+    }, 'link');
   }
   document.querySelectorAll('[data-panel="contact"]').forEach(button => { button.onclick = contact; });
   let lastRandom;
   $('#random').disabled = !projects.length;
-  if (location.protocol !== 'file:') catalogRequest('/projects').then(items => {
-    if (!Array.isArray(items) || !items.every(p => p?.slug && p.title && p.category && p.cover && Array.isArray(p.stack))) return;
-    if (JSON.stringify(items) === JSON.stringify(projects)) return;
-    projects = items;
-    cityData.write('catalog', JSON.stringify(items));
-    $('#random').disabled = !items.length;
+  function applyCatalog(items) {
+    const json = JSON.stringify(items);
+    if (json === JSON.stringify(projects)) return;
     const selected = filters.querySelector('[aria-pressed=true]')?.dataset.category;
-    selectCategory(items.some(project => project.category === selected) ? selected : '');
+    const category = items.some(p => p.category === selected) ? selected : '';
+    const anchor = filtered[active]?.slug;
+    const focused = filtered[Array.from(gallery.children).indexOf(document.activeElement)]?.slug;
+    projects = items;
+    cityData.write('catalog', json);
+    $('#random').disabled = !items.length;
+    selectCategory(category, anchor, category === selected ? active : 0);
+    if (focused) gallery.children[filtered.findIndex(p => p.slug === focused)]?.focus({ preventScroll: true });
     if (location.hash.startsWith('#project/')) syncLocation();
-  }).catch(error => console.warn('Using saved catalog', error));
-  $('#random').onclick = () => {
-    const pool = projects.length > 1 ? projects.filter(p => p !== lastRandom) : projects;
+  }
+
+  if (location.protocol !== 'file:') {
+    let retryDelay = 3000;
+    let timer;
+    let loading = false;
+    async function refreshCatalog() {
+      clearTimeout(timer);
+      if (loading || !navigator.onLine || document.hidden) return;
+      loading = true;
+      let items;
+      try {
+        items = await catalogRequest('/projects', { cache: 'no-store' });
+        if (!validCatalog(items)) throw new Error('Invalid project catalog');
+      } catch (error) {
+        console.warn('Using saved catalog', error);
+        timer = setTimeout(refreshCatalog, retryDelay);
+        retryDelay = Math.min(60000, retryDelay * 2);
+        return;
+      } finally {
+        loading = false;
+      }
+      retryDelay = 3000;
+      applyCatalog(items);
+    }
+    window.addEventListener('online', refreshCatalog);
+    document.addEventListener('visibilitychange', refreshCatalog);
+    refreshCatalog();
+  }
+  const dice = $('#random');
+  const faces = ['4', '08', '048', '0268', '02468', '023568'];
+  function rollDice() {
+    const pips = dice.querySelector('.pips');
+    const result = Math.floor(Math.random() * faces.length);
+    const turn = dice.querySelector('svg').animate([
+      { transform: 'rotate(0)' },
+      { transform: 'translateY(-6px) rotate(300deg)', offset: .42 },
+      { transform: 'rotate(370deg)', offset: .78 },
+      { transform: 'rotate(360deg)' }
+    ], { duration: 520, easing: 'ease-out' });
+    function draw() {
+      const step = Math.min(5, Math.floor(turn.currentTime / 80));
+      const face = faces[(result + 5 - step) % 6];
+      pips.setAttribute('d', Array.from(face, n => `M${5 + n % 3 * 5} ${4 + Math.floor(n / 3) * 5}h4v4h-4z`).join(''));
+      if (step < 5 && turn.playState === 'running') requestAnimationFrame(draw);
+    }
+    draw();
+    return turn.finished;
+  }
+  dice.onclick = async () => {
+    if (dice.hasAttribute('aria-busy')) return;
+    if (!reduced.matches) {
+      dice.setAttribute('aria-busy', 'true');
+      try { await rollDice(); }
+      finally { dice.removeAttribute('aria-busy'); }
+    }
+    if (dialog.open || !projects.length) return;
+    const pool = projects.length > 1 ? projects.filter(p => p.slug !== lastRandom?.slug) : projects;
     lastRandom = pool[Math.floor(Math.random() * pool.length)];
     visitProject(lastRandom, projects);
   };
 
   // Original arpeggio. Scheduling against the audio clock keeps beats evenly spaced.
   const sound = $('.sound');
-  let audio, beatTimer;
+  const musicControl = $('.music-control');
+  const volumeControl = $('.volume');
+  const radioURL = 'https://kathy.torontocast.com:3330/stream';
+  let audio, radio, beatTimer, radioTimer, volume = .065;
+  try {
+    volume = Math.max(0, Math.min(1, Number(localStorage.getItem('site-music-volume') ?? .065)));
+  } catch {}
+  volumeControl.value = volume;
+  volumeControl.oninput = () => {
+    volume = Number(volumeControl.value);
+    if (radio) radio.volume = volume;
+    if (audio) audio.master.gain.setTargetAtTime(volume, audio.currentTime, .06);
+    try { localStorage.setItem('site-music-volume', volume); } catch {}
+  };
+  function stopRadio() {
+    clearTimeout(radioTimer);
+    if (radio) {
+      radio.pause();
+      radio.removeAttribute('src');
+      radio.load();
+      radio = null;
+    }
+  }
+  function stopSynth() {
+    clearInterval(beatTimer);
+    if (audio) { audio.close(); audio = null; }
+  }
   function startMusic() {
     audio = new AudioContext();
+    const master = audio.createGain();
+    master.gain.value = volume;
+    master.connect(audio.destination);
+    audio.master = master;
     const notes = [[48, 55, 62, 63], [44, 51, 55, 60], [51, 58, 62, 67], [46, 53, 58, 65]];
     const pattern = [0, 1, 3, 2, 1, 2, 3, 1];
     let beat = 0, when = audio.currentTime + .03;
@@ -467,7 +798,7 @@
       gain.gain.setValueAtTime(0, when);
       gain.gain.linearRampToValueAtTime(volume, when + .04);
       gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
-      oscillator.connect(gain).connect(audio.destination);
+      oscillator.connect(gain).connect(master);
       oscillator.start(when);
       oscillator.stop(when + duration);
     }
@@ -486,16 +817,34 @@
   }
   sound.hidden = !window.AudioContext;
   function updateMusicTitle() {
-    sound.title = audio ? text('Выключить музыку', 'Turn music off') : text('Включить музыку', 'Turn music on');
+    const playing = audio || radio;
+    musicControl.classList.toggle('volume-open', !!playing);
+    sound.title = playing ? text('Выключить музыку', 'Turn music off') : text('Включить музыку', 'Turn music on');
+    sound.setAttribute('aria-label', sound.title);
   }
   bind(updateMusicTitle);
   sound.onclick = () => {
-    if (audio) {
-      clearInterval(beatTimer);
-      audio.close();
-      audio = null;
-    } else startMusic();
-    sound.setAttribute('aria-pressed', !!audio);
+    if (audio || radio) {
+      stopRadio();
+      stopSynth();
+    } else {
+      radio = new Audio(radioURL);
+      radio.preload = 'none';
+      radio.volume = volume;
+      const currentRadio = radio;
+      const fallback = () => {
+        if (radio !== currentRadio) return;
+        stopRadio();
+        startMusic();
+        sound.setAttribute('aria-pressed', 'true');
+        updateMusicTitle();
+      };
+      currentRadio.addEventListener('playing', () => clearTimeout(radioTimer), { once: true });
+      currentRadio.addEventListener('error', fallback, { once: true });
+      radioTimer = setTimeout(fallback, 15000);
+      currentRadio.play().catch(fallback);
+    }
+    sound.setAttribute('aria-pressed', !!(audio || radio));
     updateMusicTitle();
   };
 })();
