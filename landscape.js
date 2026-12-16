@@ -678,18 +678,19 @@
   }
 
   function drawWeather({ space, horizon, far, city, front, stars, lights, drops, kind, details, snowSince }, time, cityX, frontX, intensity) {
+    const lowQuality = window.effectQuality?.isLow() ?? false;
     const skyX = round(shift * 2.5 / scale);
     c.setTransform(1, 0, 0, 1, 0, top);
     c.translate(skyX, 0);
     c.drawImage(space, -10, -top);
     if (kind !== 'rain') glints(time, stars);
-    aircraft(time);
+    if (!lowQuality) aircraft(time);
     c.translate(-skyX, 0);
     c.drawImage(horizon, -10 + round(shift * 5 / scale), -top);
     c.drawImage(far, -10 + round(shift * 8 / scale), -top);
     if (kind === 'rain') box(0, 0, w, h, '#3d597442');
     c.drawImage(city, -10 + cityX, -top);
-    cityLife(details, kind, time, cityX, snowSince);
+    if (!lowQuality) cityLife(details, kind, time, cityX, snowSince);
     for (const { x, y, phase } of lights) {
       if (Math.sin(time / 480 + phase) > .48) {
         const px = x + cityX;
@@ -751,7 +752,7 @@
   function tick(now) {
     frame = null;
     if (!visible || document.hidden) return;
-    if (now - lastFrame > 48) {
+    if (now - lastFrame > (window.effectQuality?.isLow() ? 72 : 48)) {
       paint(now);
       lastFrame = now;
     }
@@ -793,16 +794,17 @@
 
   function buildWeather() {
     seed = 814;
+    const density = window.effectQuality?.isLow() ? .45 : 1;
     details = [];
     stars = [];
     lights = [];
     const drops = [];
     const scene = { kind: weather, stars, lights, drops, space: layer(space), horizon: layer(horizon), far: layer(distant), city: layer(city), front: layer(foreground), fade: layer(shade) };
     if (weather === 'night') {
-      for (let i = 0; i < w / 3; i++) stars.push({ x: int(0, w), y: int(0, Y(.51)), phase: random() * 7, color: '#aeccff' });
+      for (let i = 0; i < w / (density < 1 ? 7 : 3); i++) stars.push({ x: int(0, w), y: int(0, Y(.51)), phase: random() * 7, color: '#aeccff' });
     } else if (weather === 'rain' || weather === 'snow') {
       const snow = weather === 'snow';
-      for (let i = 0; i < w * (snow ? .43 : .78); i++) {
+      for (let i = 0; i < w * (snow ? .43 : .78) * density; i++) {
         const size = random() < .15 ? 2 : 1;
         drops.push({ x: int(0, w + (snow ? 0 : h * .28)), y: int(0, h), phase: random() * 6, size,
           speed: (snow ? .01 : .15) * (size + random()), color: snow ? pick(['#f0f8ffbf', '#cceaff80']) : '#b5d9ff55' });
@@ -855,5 +857,6 @@
   new ResizeObserver(setup).observe(sky);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); }).observe(sky);
   document.addEventListener('visibilitychange', resume);
+  window.addEventListener('effects-quality-change', () => { if (layers) setup(); });
   reduced.addEventListener('change', () => { pointer = shift = 0; setup(); });
 })();

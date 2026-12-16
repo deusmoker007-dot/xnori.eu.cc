@@ -176,6 +176,8 @@
     const img = element('img');
     img.alt = '';
     img.draggable = false;
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = src;
     return img;
   }
@@ -185,7 +187,7 @@
   let nextReveal = 0;
   function revealCover(art) {
     const image = art.firstElementChild;
-    if (reduced.matches || !art.isConnected || seenCovers.has(art.dataset.slug)) return;
+    if (reduced.matches || window.effectQuality?.isLow() || !art.isConnected || seenCovers.has(art.dataset.slug)) return;
     seenCovers.add(art.dataset.slug);
     const layer = element('canvas', 'pixel-pass');
     layer.width = 40;
@@ -367,6 +369,7 @@
     releaseView = null;
     releaseBox.hidden = true;
     releaseStatus.textContent = '';
+    releaseStatus.dataset.state = '';
     releaseList.replaceChildren();
   }
   function releaseRow(release, index) {
@@ -405,6 +408,7 @@
       error:text('Не удалось загрузить версии. Откройте карточку ещё раз.', 'Could not load versions. Reopen the project to retry.'),
       ready:'',
     })[state];
+    releaseStatus.dataset.state = state === 'error' ? 'error' : state === 'loading' ? 'loading' : state === 'none' ? 'empty' : '';
     releaseList.replaceChildren(...releases.map(releaseRow));
   }
   bind(() => renderRelease());
@@ -504,6 +508,8 @@
     const strip = element('div', 'panel-shots');
     const images = [main, ...screenshots.map((src, i) => {
       const img = element('img', 'screenshot');
+      img.loading = 'lazy';
+      img.decoding = 'async';
       img.src = src;
       img.alt = `${field(project, 'title')} — ${text('скриншот', 'screenshot')} ${i + 1}`;
       return img;

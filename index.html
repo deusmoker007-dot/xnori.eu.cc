@@ -5,15 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d19">
   <meta name="description" content="Портфолио xnori. Посмотри проекты, пробегись по крышам с котом Нори и нарисуй свою вывеску для пиксельного города." data-en="xnori’s portfolio. Explore my projects, run across the rooftops with Nori the cat and draw a neon sign for the pixel city.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="xnori.eu.cc">
+  <meta property="og:title" content="Портфолио xnori" data-en="xnori’s portfolio">
+  <meta property="og:description" content="Пиксельный город, проекты и игры с котом Нори." data-en="A pixel city, projects, and games with Nori the cat.">
+  <meta property="og:url" content="https://xnori.eu.cc/">
+  <meta property="og:image" content="https://xnori.eu.cc/assets/cover-nori.png">
+  <meta property="og:image:alt" content="Нори в пиксельном городе" data-en="Nori in the pixel city">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Портфолио xnori" data-en="xnori’s portfolio">
+  <meta name="twitter:description" content="Пиксельный город, проекты и игры с котом Нори." data-en="A pixel city, projects, and games with Nori the cat.">
+  <meta name="twitter:image" content="https://xnori.eu.cc/assets/cover-nori.png">
   <title>Портфолио разработчика</title>
   <link rel="canonical" href="https://xnori.eu.cc/">
   <link rel="icon" href="assets/visitor.svg">
-  <link rel="preload" href="assets/fonts/pixelify-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/pixelify-cyrillic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
+  <link rel="preload" href="assets/fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="city.css">
   <script defer src="projects.js"></script>
   <script defer src="pixels.js"></script>
   <script defer src="language.js"></script>
+  <script defer src="quality.js"></script>
   <script defer src="arcade-profile.js"></script>
   <script defer src="landscape.js"></script>
   <script defer src="covers.js"></script>
@@ -27,6 +40,7 @@
   <script defer src="nickname.js"></script>
 </head>
 <body id="home">
+  <a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6.5 5H19v12.5"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
@@ -56,15 +70,26 @@
   </svg>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="#home" aria-label="На главную" data-en-label="Home"><img src="assets/visitor.svg" alt="" width="34" height="28"><span data-domain></span></a>
+      <a class="brand" href="#home" aria-label="На главную" data-en-label="Home"><img src="assets/visitor.svg" alt="" width="34" height="28" fetchpriority="high"><span data-domain></span></a>
       <nav id="navigation" aria-label="Меню" data-en-label="Menu">
         <a href="#home" aria-current="location" data-en="Home">Главная</a>
         <a href="#projects" data-en="Projects">Проекты</a>
         <a href="#arcade"><svg aria-hidden="true" class="nav-pad"><use href="#pad"/></svg><span data-en="Arcade">Аркада</span></a>
         <a href="#studio" data-en="Workshop">Мастерская</a>
+        <div class="menu-extra">
+          <a class="gitlab" href="https://gitlab.com/quserult" target="_blank" rel="noopener" aria-label="GitLab @quserult" title="GitLab @quserult">
+            <svg width="24" height="24" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 1h1v2h1v2h4V3h1V1h1v2h1v3h1v2h-2v1H9v1H7v1H5v-1H3V9H2V8H0V6h1V3h1z"/>
+              <path fill="#241337" opacity=".42" d="M1 5h3v1H2v1H0V6h1zm7 0h3v1h1v1h-2V6H8zM4 5h4v3H7v3H5V8H4z"/>
+            </svg>
+          </a>
+          <button class="reach" data-panel="contact" aria-label="Связаться" data-en-label="Contact">
+            <span data-en="Contact">Связаться</span><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
+          </button>
+        </div>
       </nav>
       <div class="actions">
-        <a class="gitlab" href="https://gitlab.com/quserult" target="_blank" rel="noopener" aria-label="GitLab @quserult" title="GitLab @quserult">
+        <a class="gitlab desktop-extra" href="https://gitlab.com/quserult" target="_blank" rel="noopener" aria-label="GitLab @quserult" title="GitLab @quserult">
           <svg width="24" height="24" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
             <path d="M2 1h1v2h1v2h4V3h1V1h1v2h1v3h1v2h-2v1H9v1H7v1H5v-1H3V9H2V8H0V6h1V3h1z"/>
             <path fill="#241337" opacity=".42" d="M1 5h3v1H2v1H0V6h1zm7 0h3v1h1v1h-2V6H8zM4 5h4v3H7v3H5V8H4z"/>
@@ -78,17 +103,17 @@
           <span aria-hidden="true">✧</span>
         </button>
         <div class="language" role="group" aria-label="Язык сайта" data-en-label="Language">
-          <button lang="ru" aria-label="Русский" title="Русский" aria-pressed="true">RU</button>
-          <button lang="en" aria-label="English" title="English" aria-pressed="false">ENG</button>
+          <button lang="ru" aria-label="RU — Русский" title="Русский" data-en-label="RU — Russian" aria-pressed="true">RU</button>
+          <button lang="en" aria-label="ENG — English" title="English" data-en-label="ENG — English" aria-pressed="false">ENG</button>
         </div>
-        <button class="reach" data-panel="contact" aria-label="Связаться" data-en-label="Contact">
+        <button class="reach desktop-extra" data-panel="contact" aria-label="Связаться" data-en-label="Contact">
           <span data-en="Contact">Связаться</span><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
         </button>
         <button class="hamburger square" aria-label="Меню" data-en-label="Menu" aria-expanded="false" aria-controls="navigation"><svg class="icon"><use href="#menu"/></svg></button>
       </div>
     </div>
   </header>
-  <main>
+    <main id="main">
     <section class="intro" aria-labelledby="hello">
       <canvas id="sky" aria-hidden="true"></canvas>
       <a id="billboard" href="#studio" aria-label="Нарисовать свою вывеску" title="Нарисовать свою вывеску" data-en-label="Draw your own sign"><canvas width="16" height="16"></canvas></a>
@@ -222,7 +247,15 @@
   </main>
   <footer class="wrap">
     <span>© <span id="year"></span> <span data-domain></span></span>
-      <button data-panel="contact"><span data-en="Contact">Связаться</span> <svg class="icon"><use href="#mail"/></svg></button>
+    <label class="quality-setting" aria-label="Качество эффектов" data-en-label="Effects quality">
+      <span data-en="Effects quality">Качество эффектов</span>
+      <select id="effects-quality" aria-label="Качество эффектов" data-en-label="Effects quality">
+        <option value="auto" data-en="Automatic">Авто</option>
+        <option value="low" data-en="Reduced">Пониженное</option>
+        <option value="high" data-en="Full">Полное</option>
+      </select>
+    </label>
+    <button data-panel="contact"><span data-en="Contact">Связаться</span> <svg class="icon"><use href="#mail"/></svg></button>
     <a href="#home"><span data-en="Back to top">Наверх</span> <svg class="icon reverse"><use href="#down"/></svg></a>
   </footer>
   <dialog aria-labelledby="dialog-title">
@@ -248,6 +281,6 @@
       </div>
     </div>
   </dialog>
-  <noscript>Для просмотра интерактивной галереи включите JavaScript в браузере.</noscript>
+  <noscript data-en="Enable JavaScript to view the interactive gallery.">Для просмотра интерактивной галереи включите JavaScript в браузере.</noscript>
 </body>
 </html>

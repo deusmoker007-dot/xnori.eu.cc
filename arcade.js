@@ -24,6 +24,7 @@
   async function loadLeaderboard() {
     const request = ++boardRequest, selectedMode = mode;
     boardStatus.textContent = text('Загружаем рекорды…', 'Loading records…');
+    boardStatus.dataset.state = 'loading';
     boardList.replaceChildren();
     try {
       const response = await fetch(`${catalogApi}/scores?game=${encodeURIComponent(selectedMode)}`, { signal: AbortSignal.timeout(10000) });
@@ -39,8 +40,12 @@
         boardList.append(row);
       }
       boardStatus.textContent = result.entries.length ? '' : text('Здесь пока пусто — сыграй и поставь первый рекорд!', 'No records yet — play and set the first one!');
+      boardStatus.dataset.state = result.entries.length ? '' : 'empty';
     } catch {
-      if (request === boardRequest) boardStatus.textContent = text('Не удалось загрузить таблицу рекордов.', 'Could not load the leaderboard.');
+      if (request === boardRequest) {
+        boardStatus.textContent = text('Не удалось загрузить таблицу рекордов. Проверь соединение и попробуй ещё раз.', 'Could not load the leaderboard. Check your connection and try again.');
+        boardStatus.dataset.state = 'error';
+      }
     }
   }
   let mode = 'run', best, mini, preview, idle = 0;
@@ -74,6 +79,7 @@
         restart.hidden = true;
         scoreForm.hidden = true;
         scoreStatus.textContent = '';
+        scoreStatus.dataset.state = '';
         run = mini = null;
       selection();
       resize();
@@ -324,7 +330,7 @@
     clearInterval(groomingTimer);
     if (!['over', 'ready'].includes(game.dataset.state) || !w) return;
     draw();
-    if (visible && !document.hidden && !reduced.matches) groomingTimer = setInterval(() => { idle += .08; draw(); }, 80);
+    if (visible && !document.hidden && !reduced.matches) groomingTimer = setInterval(() => { idle += window.effectQuality?.isLow() ? .16 : .08; draw(); }, window.effectQuality?.isLow() ? 160 : 80);
   }
 
   function draw() {
@@ -395,7 +401,7 @@
     }
   }
   function burst(x, y, color, size = 2) {
-    if (reduced.matches) return;
+    if (reduced.matches || window.effectQuality?.isLow()) return;
     for (let i = 0; i < 9; i++) {
       run.sparks.push({ x, y, color, size, dx: Math.random() * 100 - 75, dy: -Math.random() * 90, time: .35 });
     }
@@ -491,6 +497,7 @@
       run = { distance: 0, height: 0, v: 0, jumps: 0, stun: 0, score: -1, stars: 0, lives: hearts.length, next: 201, items: [], sparks: [], age: 0, bonus: 0 };
       scoreForm.hidden = true;
       scoreStatus.textContent = '';
+      scoreStatus.dataset.state = '';
       scoreName.value = '';
       scoreName.disabled = false;
       scoreForm.querySelector('button[type=submit]').disabled = false;
@@ -544,6 +551,7 @@
     restart.hidden = over;
     scoreForm.hidden = !over;
     scoreStatus.textContent = '';
+    scoreStatus.dataset.state = '';
     if (over) {
       run.finishedAt = performance.now();
       scheduleGrooming();
@@ -562,6 +570,7 @@
     const submit = scoreForm.querySelector('button[type=submit]');
     submit.disabled = true;
     scoreStatus.textContent = text('Сохраняем…', 'Saving…');
+    scoreStatus.dataset.state = 'loading';
     let saved = false;
     try {
       const response = await fetch(`${catalogApi}/scores`, {
@@ -572,6 +581,7 @@
       const result = await response.json();
       if (!response.ok) throw Object.assign(new Error(result.error || 'Не удалось сохранить'), {status:response.status});
       scoreStatus.textContent = text(`Рекорд сохранён! Место в таблице: ${result.rank}.`, `Record saved! Leaderboard place: ${result.rank}.`);
+      scoreStatus.dataset.state = 'success';
       scoreName.disabled = true;
       saved = true;
       scoreForm.dataset.saved = 'true';
@@ -584,6 +594,7 @@
           : error.message && error.status
             ? error.message
             : text('Не удалось связаться с таблицей рекордов.', 'Could not reach the leaderboard.');
+      scoreStatus.dataset.state = 'error';
     } finally {
       submit.disabled = saved;
     }

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://xnori.eu.cc/sitemap.xml
